@@ -1,0 +1,19 @@
+{
+ "song": "Boulevard of Broken Dreams",
+ "title": "Boulevard of Broken Dreams",
+ "artist": "Green Day",
+ "source": "Boulevard of Broken Dreams – תווים",
+ "note": "תועתק מהדף בכתב יד. השורה האחרונה בדף חתוכה בצילום ולכן לא הועתקה. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "בית 1", "repeat": "×11", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 CS4 CK8 CK8 S16 S16 S16 S16"] },
+  { "label": "פזמון 1", "repeat": "×7", "bars": ["HK8 HK8? HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["S8 S8 S8 S8 S8 S8 K8? K8?"] },
+  { "label": "בית 2", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 CS4 CK8 CK8 S16 S16 S16 S16"] },
+  { "label": "פזמון 2", "bars": ["CK8 HK8? HS8 H8 HK8 HK8 HS8 H8", "S8 S8 S8 S8 S4 X4"] },
+  { "label": "גשר", "repeat": "×3", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 CS4 CK8 CK8 S16 S16 S16 S16"] },
+  { "label": "", "repeat": "×4", "bars": ["HK8 HK8? HS8 H8 HK8 HK8? HS8 H8"] },
+  { "label": "", "bars": ["SK8? X8 S8? S8? X4 S8? S8?", "HK8 H8 HS8 H8 HK8 HS8? H8 HS8?"] }
+ ]
+}

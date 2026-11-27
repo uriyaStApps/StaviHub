@@ -1,0 +1,13 @@
+{
+ "song": "על כל הניסים",
+ "title": "על כל הניסים",
+ "source": "על כל הניסים – תווים",
+ "note": "תועתק מהדף בכתב יד. תיבות שמחקת בדף לא הועתקו. סטיקינג בהיי-הט: RLRL. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "פתיחה", "text": "RLRL RLRL RLRL RLRL", "bars": ["HK16 H16 H16a H16 H16 H16 H16a H16 H16 H16 H16a H16 H16 H16 H16a H16", "%"] },
+  { "label": "", "bars": ["HK16 H16 HK16 H16a H16 H16 H16a H16 H16 H16 H16a H16 H16 H16 H16a H16"] },
+  { "label": "מילוי", "bars": ["SK8? S8? S8 S8 S16 S16a S16 S16 S16 S16 S16a S16"] },
+  { "label": "", "bars": ["HK16 H16 H16 K16? HK16 H16? H16 S16? HK8? H8 HS8? H8", "%", "K8 S8 S16 S16 S8 S8 S8 S4"] },
+  { "label": "סיום", "bars": ["CK16? S16? C16? K16? CK8? CS8? X2"] }
+ ]
+}

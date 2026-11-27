@@ -365,7 +365,7 @@ async function openNotation(f) {
   } catch (e) { console.error(e); $("nt-page").innerHTML = `<p>שגיאה בהצגת התווים: ${esc(e.message)}</p>`; }
   return true;
 }
-const NOTATION_VERSION = 2;
+const NOTATION_VERSION = 3;
 
 // ---------- global clicks ----------
 document.addEventListener("click", async (e) => {

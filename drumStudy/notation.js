@@ -9,6 +9,10 @@ const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", P: "d/4/x2", C: "a/5/x2", R: "f/5/
 const NOTATION_FILES = {
   "Sledgehammer – תווים": "notation/sledgehammer.json",
   "Californication – תווים": "notation/californication.json",
+  "Boulevard of Broken Dreams – תווים": "notation/boulevard.json",
+  "על כל הניסים – תווים": "notation/al-kol-hanisim.json",
+  "בורא קדושים – תווים": "notation/bore-kdoshim.json",
+  "לכו נרננה – תווים": "notation/lechu-neranena.json",
 };
 function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 
@@ -21,6 +25,11 @@ const keyOrder = (k) => { const [l, o] = k.split("/"); return parseInt(o) * 7 + 
 
 function buildNotes(VF, barText) {
   if (barText.trim() === "%") return { notes: [new VF.RepeatNote("1", { duration: "w" })], tuplets: [], beams: [] };
+  if (barText.trim() === "/") barText = "/4 /4 /4 /4";
+  if (barText.includes("/4")) {  // rhythm slashes = keep time (play the groove)
+    const notes = barText.trim().split(/\s+/).map((t) => new VF.TextNote({ text: "⧸", duration: "q", font: { family: "Arial", size: 30, weight: "bold" } }).setLine(1).setJustification(VF.TextNote.Justification.CENTER));
+    return { notes, tuplets: [], beams: [] };
+  }
   const toks = barText.trim().split(/\s+/).map(parseToken);
   const notes = toks.map((t) => {
     const dur = t.dur + (t.dot ? "d" : "");
@@ -60,6 +69,7 @@ function drawBar(VF, ctx, x, y, w, barText, opts) {
   if (opts.measure) stave.setMeasure(opts.measure);
   stave.setContext(ctx).draw();
   const { notes, tuplets, beams } = buildNotes(VF, barText);
+  notes.forEach((n) => n instanceof VF.TextNote && n.setContext(ctx).setStave(stave));
   const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
   new VF.Formatter().joinVoices([voice]).formatToStave([voice], stave);
   voice.draw(ctx, stave);
