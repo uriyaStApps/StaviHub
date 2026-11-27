@@ -33,6 +33,11 @@ function ytStart(url) {
   return (parseInt(m[1]) || 0) * 3600 + (parseInt(m[2]) || 0) * 60 + (parseInt(m[3]) || 0);
 }
 
+// escaped text with http(s) links made clickable
+function linkify(text) {
+  return esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, (u) => `<a href="${u}" target="_blank" rel="noopener" class="link-btn">${u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 45)}${u.length > 55 ? "…" : ""}</a>`);
+}
+
 // ---------- data ----------
 async function loadAll() {
   const [s, f] = await Promise.all([
@@ -82,7 +87,7 @@ function renderSongs() {
           ${s.youtube_url && !id ? `<a href="${esc(s.youtube_url)}" target="_blank" rel="noopener" class="link-btn">קישור</a>` : ""}
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
-        ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ""}
+        ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
         ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
     </article>`;
@@ -280,6 +285,56 @@ $("fedit-del").addEventListener("click", async () => {
   $("fedit-dlg").close();
   render();
   toast("נמחק");
+});
+
+// ---------- import: manifest.json + files (from the "processed" folder) ----------
+// Re-running is safe: songs are matched by title, files by title (existing ones are skipped).
+async function importBundle(fileList) {
+  const files = [...fileList];
+  const mf = files.find((f) => f.name.toLowerCase() === "manifest.json");
+  if (!mf) return toast("צריך לבחור גם את הקובץ manifest.json מהתיקייה", 6000);
+  let man;
+  try { man = JSON.parse(await mf.text()); } catch (e) { return fail("קריאת manifest.json", e); }
+  const byName = new Map(files.map((f) => [f.name, f]));
+  const norm = (t) => String(t || "").trim().toLowerCase();
+  let addedSongs = 0, addedFiles = 0, skipped = 0, missing = [];
+  const progress = (m) => ($("status").textContent = m);
+
+  for (const [i, s] of (man.songs || []).entries()) {
+    progress(`ייבוא שירים ${i + 1}/${man.songs.length}…`);
+    const have = state.songs.find((x) => norm(x.title) === norm(s.title));
+    const row = { title: s.title, artist: s.artist || null, youtube_url: s.youtube_url || null, bpm: s.bpm || null, status: s.status || "learning", notes: s.notes || null };
+    if (have) {
+      const fill = {};
+      for (const k of ["artist", "youtube_url", "bpm", "notes"]) if (!have[k] && row[k]) fill[k] = row[k];
+      if (Object.keys(fill).length) {
+        const { data, error } = await sb.from("drum_songs").update(fill).eq("id", have.id).select().single();
+        if (error) { fail(`עדכון ${s.title}`, error); continue; }
+        Object.assign(have, data);
+      }
+      continue;
+    }
+    const { data, error } = await sb.from("drum_songs").insert(row).select().single();
+    if (error) { fail(`הוספת ${s.title}`, error); continue; }
+    state.songs.push(data); addedSongs++;
+  }
+  for (const [i, f] of (man.files || []).entries()) {
+    progress(`העלאת תווים ${i + 1}/${man.files.length}…`);
+    if (state.files.some((x) => norm(x.title) === norm(f.title))) { skipped++; continue; }
+    const file = byName.get(f.file);
+    if (!file) { missing.push(f.file); continue; }
+    const song = f.song ? state.songs.find((x) => norm(x.title) === norm(f.song)) : null;
+    addedFiles += await uploadFiles([file], song?.id || null, f.title);
+  }
+  state.songs.sort((a, b) => a.title.localeCompare(b.title, "he"));
+  progress("");
+  render();
+  toast(`ייבוא הסתיים: ${addedSongs} שירים חדשים, ${addedFiles} קבצי תווים${skipped ? `, ${skipped} כבר היו` : ""}${missing.length ? `. חסרים בבחירה: ${missing.join(", ")}` : ""}`, 9000);
+}
+$("import-input").addEventListener("change", async (e) => {
+  const list = e.target.files;
+  if (list.length) await importBundle(list);
+  e.target.value = "";
 });
 
 // ---------- global clicks ----------
