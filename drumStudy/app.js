@@ -287,6 +287,16 @@ $("fedit-del").addEventListener("click", async () => {
   toast("נמחק");
 });
 
+// first visit: create the starting song list (seed_songs.js) once, only while the table is still empty
+async function seedSongs() {
+  if (state.songs.length || typeof SEED_SONGS === "undefined" || !SEED_SONGS.length) return;
+  const rows = SEED_SONGS.map((s) => ({ title: s.title, artist: s.artist || null, youtube_url: s.youtube_url || null, bpm: s.bpm || null, status: s.status || "learning", notes: s.notes || null }));
+  const { data, error } = await sb.from("drum_songs").insert(rows).select();
+  if (error) return fail("יצירת רשימת השירים", error);
+  state.songs = data.sort((a, b) => a.title.localeCompare(b.title, "he"));
+  toast(`נוספו ${data.length} שירים מהרשימה שלך 🥁`, 6000);
+}
+
 // ---------- import: manifest.json + files (from the "processed" folder) ----------
 // Re-running is safe: songs are matched by title, files by title (existing ones are skipped).
 async function importBundle(fileList) {
@@ -420,6 +430,7 @@ async function start() {
   $("who").innerHTML = `${esc(user.user_metadata?.full_name || user.email)} · <button class="link-btn" id="logout">התנתקות</button>`;
   try {
     await loadAll();
+    await seedSongs();
     $("status").textContent = "";
     document.querySelector(".tabs").hidden = false;
     render();
