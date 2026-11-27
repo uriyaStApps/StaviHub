@@ -25,6 +25,8 @@
     .tile:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
     .tile .pic { aspect-ratio: 16 / 9; background: #111 center / cover no-repeat; position: relative; }
     .tile .pic img { position: absolute; bottom: -22px; right: 16px; width: 56px; height: 56px; border-radius: 12px; border: 3px solid var(--card); }
+    .tile .pic .emoji { position: absolute; bottom: -22px; right: 16px; width: 56px; height: 56px; border-radius: 12px; border: 3px solid var(--card);
+      background: #0f1622; display: grid; place-items: center; font-size: 30px; }
     .tile .body { padding: 28px 16px 16px; }
     .tile h2 { margin: 0; font-size: 20px; direction: ltr; text-align: right; }
     .tile p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
@@ -39,6 +41,10 @@
     <a class="tile" href="drumStudy/">
       <div class="pic" style="background-image:url('drumStudy/img/bg-small.jpg')"><img src="drumStudy/img/icon.png" alt=""></div>
       <div class="body"><h2>DrumStudy</h2><p>לימוד תופים: שירים, תווים וקישורים ליוטיוב</p></div>
+    </a>
+    <a class="tile" href="tripAtlas/">
+      <div class="pic" style="background-image:url('tripAtlas/img/bg-small.jpg')"><span class="emoji">🧭</span></div>
+      <div class="body"><h2>TripAtlas</h2><p>תכנון טיולים בעולם: מסלול יומי, מפה חיה והסברים</p></div>
     </a>
   </main>
 </body>

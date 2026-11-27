@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b111b">
+  <title>TripAtlas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="#/"><span class="logo">🧭</span><h1>Trip<span>Atlas</span></h1></a>
+    <div class="top-actions">
+      <button id="import-btn" class="btn small" type="button" hidden>⬆ ייבוא טיול</button>
+      <input id="import-file" type="file" accept=".json,application/json" multiple hidden>
+      <div id="who" class="who"></div>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" class="status">טוען…</p>
+
+    <section id="login" class="card login" hidden>
+      <div class="logo-big">🧭</div>
+      <h2>TripAtlas</h2>
+      <p>תכנון טיולים בעולם: מסלול, מפה חיה והסברים.</p>
+      <button id="google" class="btn primary" type="button">התחברות עם Google</button>
+      <div id="noaccess" class="notice" hidden></div>
+    </section>
+
+    <section id="view-list" hidden>
+      <div class="intro">
+        <div class="eyebrow">StaviHub · TripAtlas</div>
+        <h2>לאן נוסעים?</h2>
+        <p>כל טיול: מפה חיה, מסלולים, עלויות, מתי כדאי לנסוע וכל מה שצריך לבדוק.</p>
+      </div>
+      <div id="trips" class="trips"></div>
+    </section>
+
+    <section id="view-trip" hidden>
+      <div id="trip-hero" class="trip-hero"></div>
+      <nav id="trip-nav" class="trip-nav"></nav>
+      <div class="trip-layout">
+        <div class="map-col" id="map-anchor">
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-tools">
+              <button id="map-all" class="btn small" type="button">⤢ כל הטיול</button>
+              <button id="map-layer" class="btn small" type="button">🛰 לוויין</button>
+            </div>
+            <div id="map-legend" class="map-legend"></div>
+          </div>
+        </div>
+        <div id="trip-body" class="trip-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tip" class="hover-tip" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="app.js?v=6"></script>
+</body>
+</html>
