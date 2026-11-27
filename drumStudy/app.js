@@ -12,7 +12,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const STATUS = { learning: "בתרגול", known: "יודע", wishlist: "רוצה ללמוד" };
-const state = { tab: "songs", songs: [], files: [], q: "", fq: "", fkind: "songs", st: "", editing: null, editingFile: null };
+const state = { tab: "home", songs: [], files: [], q: "", fq: "", fkind: "songs", st: "", editing: null, editingFile: null };
 let user = null;
 
 function toast(msg, ms = 3500) {
@@ -56,9 +56,11 @@ const fileIcon = (f) => (notationForFile(f) ? "🎼" : String(f.mime || "").star
 // ---------- render ----------
 function render() {
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
+  $("view-home").hidden = state.tab !== "home";
   $("view-songs").hidden = state.tab !== "songs";
   $("view-files").hidden = state.tab !== "files";
-  if (state.tab === "songs") renderSongs(); else renderFiles();
+  if (state.tab !== "home") stopMetro();
+  if (state.tab === "home") renderHome(); else if (state.tab === "songs") renderSongs(); else renderFiles();
 }
 
 function renderSongs() {
@@ -485,6 +487,7 @@ async function start() {
   try {
     await loadAll();
     await seedSongs();
+    loadSaved();
     $("status").textContent = "";
     document.querySelector(".tabs").hidden = false;
     render();
