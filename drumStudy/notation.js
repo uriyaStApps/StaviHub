@@ -32,7 +32,37 @@ const NOTATION_FILES = {
   "Therefore I Am – תווים": "notation/therefore-i-am.json",
   "סאן דייגו – תווים": "notation/san-diego.json",
 };
-function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
+// same mapping by storage path (stable even after renaming a file on the site)
+const NOTATION_PATHS = {
+ "drum/1795772432375-kxjjgh.jpg": "notation/page00.json",
+ "drum/1795772433397-j4tzzg.jpg": "notation/sledgehammer.json",
+ "drum/1795772433959-1acfuj.jpg": "notation/al-kol-hanisim.json",
+ "drum/1795772434598-0udvtj.jpg": "notation/californication.json",
+ "drum/1795772435418-fqeac0.jpg": "notation/page04.json",
+ "drum/1795772435906-ik3fjc.jpg": "notation/page05.json",
+ "drum/1795772436349-16cqto.jpg": "notation/page06.json",
+ "drum/1795772436919-p3ygoq.jpg": "notation/page07.json",
+ "drum/1795772437410-23econ.jpg": "notation/bore-kdoshim.json",
+ "drum/1795772438079-4l4fo4.jpg": "notation/page09.json",
+ "drum/1795772439119-f8rgwg.jpg": "notation/page11.json",
+ "drum/1795772440341-a1o5ui.jpg": "notation/lechu-neranena.json",
+ "drum/1795772440818-k8vtlm.jpg": "notation/page13.json",
+ "drum/1795772441280-86ilaf.jpg": "notation/page14.json",
+ "drum/1795772441865-s4p6e2.jpg": "notation/boulevard.json",
+ "drum/1795772442845-hwy2lt.jpg": "notation/ipad-1.json",
+ "drum/1795772443510-7lnbx9.jpg": "notation/ipad-2.json",
+ "drum/1795772444676-8blj8i.jpg": "notation/benny-greb-ex.json",
+ "drum/1795772445079-gbxqjg.jpg": "notation/benny-greb-ex.json",
+ "drum/1795785806435-0wy5oo.jpg": "notation/or-gadol.json",
+ "drum/1795785812269-ltn07y.jpg": "notation/halleluya.json",
+ "drum/1795785812701-lgsir2.jpg": "notation/halleluya.json",
+ "drum/1795785813128-576v7w.jpg": "notation/therefore-i-am.json",
+ "drum/1795785814531-o0nhof.jpg": "notation/san-diego.json"
+};
+function notationForFile(f) {
+  if (typeof f === "string") return NOTATION_FILES[f.trim()] || null;
+  return (f && (NOTATION_PATHS[f.path] || NOTATION_FILES[String(f.title || "").trim()])) || null;
+}
 
 function parseToken(tok) {
   const m = tok.match(/^([HOPCRBSKTMFX]+)(\d+)(d?)([tgfa?]*)$/);

@@ -50,7 +50,7 @@ async function loadAll() {
 }
 const songById = (id) => state.songs.find((s) => s.id === id);
 const filesOf = (songId) => state.files.filter((f) => f.song_id === songId);
-const fileIcon = (f) => (notationForFile(f.title) ? "🎼" : String(f.mime || "").startsWith("audio/") ? "🎧" : String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
+const fileIcon = (f) => (notationForFile(f) ? "🎼" : String(f.mime || "").startsWith("audio/") ? "🎧" : String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
 
 // ---------- render ----------
 function render() {
@@ -242,7 +242,7 @@ $("file-form").addEventListener("submit", async (e) => {
 async function viewFile(id, original = false) {
   const f = state.files.find((x) => x.id === id);
   if (!f) return;
-  if (!original && notationForFile(f.title)) return openNotation(f);
+  if (!original && notationForFile(f)) return openNotation(f);
   const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
   if (error) return fail("פתיחת הקובץ", error);
   const url = data.signedUrl;
@@ -352,7 +352,7 @@ $("import-input").addEventListener("change", async (e) => {
 // ---------- printed notation ----------
 // a sheet that was transcribed opens as printed notation; the photo stays one click away
 async function openNotation(f) {
-  const url = notationForFile(f?.title);
+  const url = notationForFile(f);
   if (!url) return false;
   $("nt-title").textContent = f.title.replace(/\s*–\s*תווים$/, "");
   $("nt-page").innerHTML = `<p>טוען…</p>`;
