@@ -1,0 +1,11 @@
+{
+ "title": "דף תווים – כותרת לא ברורה (2)",
+ "source": "דף תווים – כותרת לא ברורה (2)",
+ "note": "הכותרת בדף לא קריאה לי. סטיקינג במילוי: RLRL RLR. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "", "bars": ["X4 X4 S8 S8 S8 S8"] },
+  { "label": "", "repeat": "×12", "bars": ["HK8 HK8? HS8 HS8? HK8 H8 HS8? H8"] },
+  { "label": "", "text": "RLRL RLR", "bars": ["HK8 HK8 HS8 H8 S16 S16 S16 S16 S8 C8"] },
+  { "label": "", "bars": ["HK8 HS8? H8 HK8 HS8 H8? HK8 H8", "HK8 H8 H8 HS8? HK8 HS8? H8 HS8?"] }
+ ]
+}
