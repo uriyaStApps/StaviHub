@@ -70,14 +70,17 @@ const flagImg = (t, cls = "flag-img") => (flagCode(t) ? `<img class="${cls}" src
 
 // ---------- data ----------
 async function loadTrips() {
-  if (LOCAL) {
-    const idx = await fetch("local/index.json", { cache: "no-store" }).then((r) => r.json());
-    trips = await Promise.all(idx.map((slug) => fetch(`local/${slug}.json`, { cache: "no-store" }).then((r) => r.json())));
-    return;
+  // trips that ship with the site (trips/*.json) + any imported later into Supabase (same slug: Supabase wins)
+  const idx = await fetch("trips/index.json", { cache: "no-store" }).then((r) => r.json()).catch(() => []);
+  const bundled = (await Promise.all(idx.map((slug) => fetch(`trips/${slug}.json`, { cache: "no-store" }).then((r) => r.json()).catch(() => null)))).filter(Boolean);
+  let fromDb = [];
+  if (!LOCAL) {
+    const { data, error } = await sb.from("trip_trips").select("slug,title,data,updated_at").order("created_at", { ascending: false });
+    if (!error) fromDb = data.map((r) => ({ ...r.data, slug: r.slug, title: r.data.title || r.title }));
   }
-  const { data, error } = await sb.from("trip_trips").select("slug,title,data,updated_at").order("created_at", { ascending: false });
-  if (error) throw error;
-  trips = data.map((r) => ({ ...r.data, slug: r.slug, title: r.data.title || r.title }));
+  const bySlug = new Map(bundled.map((t) => [t.slug, t]));
+  fromDb.forEach((t) => bySlug.set(t.slug, t));
+  trips = [...bySlug.values()];
 }
 
 // ---------- router ----------
