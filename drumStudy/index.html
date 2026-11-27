@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="img/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -55,6 +55,10 @@
         <input type="search" id="file-q" placeholder="חיפוש תווים…">
         <button class="btn primary" id="add-file">+ העלאת תווים</button>
         <label class="btn" title="בחירת כל הקבצים מתיקיית processed, כולל manifest.json">📥 ייבוא<input type="file" id="import-input" accept=".json,image/*,application/pdf,audio/*" multiple hidden></label>
+      </div>
+      <div class="subtabs" id="file-kind">
+        <button class="subtab active" data-kind="songs">🎵 שירים <span class="cnt" id="cnt-songs"></span></button>
+        <button class="subtab" data-kind="ex">🥢 תרגילים <span class="cnt" id="cnt-ex"></span></button>
       </div>
       <div id="files" class="file-list"></div>
     </section>
@@ -149,6 +153,6 @@
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
   <script src="notation.js?v=6"></script>
   <script src="seed_songs.js?v=1"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

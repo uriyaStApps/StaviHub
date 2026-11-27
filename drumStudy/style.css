@@ -147,3 +147,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(245, 165, 74
 .rec-play:hover { background: var(--amber-2); }
 .rec-name { font-size: 14px; color: var(--ink); }
 .nothumb.rec-only { aspect-ratio: auto; height: 110px; font-size: 40px; }
+
+.subtabs { display: flex; gap: 8px; margin: -4px 0 14px; }
+.subtab { font: inherit; font-size: 15px; padding: 7px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--muted); cursor: pointer; }
+.subtab.active { background: rgba(245, 165, 74, .2); color: var(--amber-2); border-color: var(--amber); font-weight: 500; }
+.subtab .cnt { font-size: 12px; opacity: .8; }

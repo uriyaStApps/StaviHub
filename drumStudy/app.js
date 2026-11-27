@@ -12,7 +12,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const STATUS = { learning: "בתרגול", known: "יודע", wishlist: "רוצה ללמוד" };
-const state = { tab: "songs", songs: [], files: [], q: "", fq: "", st: "", editing: null, editingFile: null };
+const state = { tab: "songs", songs: [], files: [], q: "", fq: "", fkind: "songs", st: "", editing: null, editingFile: null };
 let user = null;
 
 function toast(msg, ms = 3500) {
@@ -101,9 +101,16 @@ function renderSongs() {
 
 function renderFiles() {
   const q = state.fq.trim().toLowerCase();
-  const list = state.files.filter((f) => !q || `${f.title} ${songById(f.song_id)?.title || ""}`.toLowerCase().includes(q));
+  // songs = linked to a song; exercises = everything not linked to a song (exercises, lessons, books)
+  const isSong = (f) => !!songById(f.song_id);
+  $("cnt-songs").textContent = state.files.filter(isSong).length;
+  $("cnt-ex").textContent = state.files.filter((f) => !isSong(f)).length;
+  document.querySelectorAll("#file-kind .subtab").forEach((b) => b.classList.toggle("active", b.dataset.kind === state.fkind));
+  const list = state.files.filter((f) => (state.fkind === "songs") === isSong(f))
+    .filter((f) => !q || `${f.title} ${songById(f.song_id)?.title || ""}`.toLowerCase().includes(q));
+  if (state.fkind === "songs") list.sort((a, b) => (songById(a.song_id).title.localeCompare(songById(b.song_id).title, "he")) || a.title.localeCompare(b.title, "he"));
   if (!list.length) {
-    $("files").innerHTML = `<div class="empty card">${state.files.length ? "לא נמצאו תווים" : "עדיין אין תווים. לחצו על <b>+ העלאת תווים</b> כדי להעלות PDF או תמונה."}</div>`;
+    $("files").innerHTML = `<div class="empty card">${q ? "לא נמצאו תווים" : state.fkind === "songs" ? "אין תווים שמשויכים לשירים" : "אין תרגילים. כל קובץ שלא משויך לשיר יופיע כאן."}</div>`;
     return;
   }
   $("files").innerHTML = list.map((f) => {
@@ -112,7 +119,7 @@ function renderFiles() {
       <span class="ic">${fileIcon(f)}</span>
       <div class="grow">
         <div class="name" data-view="${f.id}">${esc(f.title)}</div>
-        <div class="muted">${song ? `🎵 ${esc(song.title)}${song.artist ? ` · ${esc(song.artist)}` : ""}` : "לא משויך לשיר"} · ${new Date(f.created_at).toLocaleDateString("he-IL")}</div>
+        <div class="muted">${song ? `🎵 ${esc(song.title)}${song.artist ? ` · ${esc(song.artist)}` : ""}` : "תרגיל"} · ${new Date(f.created_at).toLocaleDateString("he-IL")}</div>
       </div>
       <button class="btn small" data-view="${f.id}">צפייה</button>
       <button class="icon-btn" data-fedit="${f.id}" title="עריכה">✏️</button>
@@ -388,6 +395,8 @@ document.addEventListener("click", async (e) => {
   const t = e.target;
   const tab = t.closest(".tab");
   if (tab) { state.tab = tab.dataset.tab; return render(); }
+  const sk = t.closest("#file-kind .subtab");
+  if (sk) { state.fkind = sk.dataset.kind; return renderFiles(); }
   const chip = t.closest("#status-filter .chip");
   if (chip) {
     state.st = chip.dataset.st;
