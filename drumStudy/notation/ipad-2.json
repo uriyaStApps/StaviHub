@@ -1,0 +1,26 @@
+{
+ "song": "",
+ "title": "דף תווים מהאייפד (2) – Disco",
+ "source": "דף תווים מהאייפד (2) – Disco",
+ "note": "לא כתוב בדף לאיזה שיר הוא שייך. H.T = חצי קצב, D.T = קצב כפול, Disco = גרוב דיסקו. ⧸ = מילוי חופשי / לשמור על הגרוב. בדף הזה הרבה קיצורים, ולכן הרבה תווים בכתום.",
+ "sections": [
+  { "label": "Fill", "bars": ["K8 C8? K8 C8? X2"] },
+  { "label": "", "repeat": "×8", "bars": ["HK16 H16 H16 H16 HK16 H16 H16 H16 HK16 H16 H16 H16 HK16 H16 H16 H16"] },
+  { "label": "", "bars": ["/", "/"] },
+  { "label": "Fill", "bars": ["S8? S8? S8? S8? S8t? S8t? S8t? X4"] },
+  { "label": "H.T", "bars": ["CK8 C8 CK8? C8 CS8? C8 CK8? C8", "X2 S16 S16 S16 S16 S16 S16 S16 S16"] },
+  { "label": "D.T – Disco", "repeat": "×4", "bars": ["/", "S8? S8? S8? S8? X8 S8? S8? X8"] },
+  { "label": "", "bars": ["X4 CS8? CK8? CS8? CK8? CS4?"] },
+  { "label": "Fill", "bars": ["/"] },
+  { "label": "Disco", "repeat": "×8", "bars": ["CK8? C8 CS8? C8 CK8? C8 CS8? C8"] },
+  { "label": "", "repeat": "×7", "bars": ["CK8? C8 CS8? CK8? C8? CS8? C8? CK8?"] },
+  { "label": "", "bars": ["CK8 C8 C8 C8 CK8 C8? C8? C8?", "S16? S16? S16? S16? CK8? C8? CS8? CK8?"] },
+  { "label": "", "repeat": "×3", "bars": ["CK8? CS8? CK8? CS8? S16? S16? S16? S16? S16? S16? S16? S16?"] },
+  { "label": "", "repeat": "×2", "bars": ["CK8 H8 HS8 H8 HK8 H8 HS8 H8"] },
+  { "label": "Fill", "text": "בפעם השנייה", "bars": ["/"] },
+  { "label": "", "repeat": "×3", "bars": ["CK8? CS8? CK8? CS8? CK8? CS8? CK8? CS8?"] },
+  { "label": "Disco", "repeat": "×6", "bars": ["/"] },
+  { "label": "", "repeat": "×3", "bars": ["CK8 CS8 CK8 CS8 CK8 CS8 CK8 CS8"] },
+  { "label": "סיום", "bars": ["CK8 C8? CK8? C8? S8? S8? S8? S8?", "C4? X4 X2"] }
+ ]
+}

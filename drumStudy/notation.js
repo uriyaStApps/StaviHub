@@ -13,6 +13,10 @@ const NOTATION_FILES = {
   "על כל הניסים – תווים": "notation/al-kol-hanisim.json",
   "בורא קדושים – תווים": "notation/bore-kdoshim.json",
   "לכו נרננה – תווים": "notation/lechu-neranena.json",
+  "Benny Greb – תרגילים (18 נוב׳)": "notation/benny-greb-ex.json",
+  "Benny Greb – תרגילים (13 אוק׳)": "notation/benny-greb-ex.json",
+  "דף תווים מהאייפד (1)": "notation/ipad-1.json",
+  "דף תווים מהאייפד (2) – Disco": "notation/ipad-2.json",
 };
 function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 

@@ -1,0 +1,24 @@
+{
+ "song": "",
+ "title": "דף תווים מהאייפד (1)",
+ "source": "דף תווים מהאייפד (1)",
+ "note": "לא כתוב בדף לאיזה שיר הוא שייך. שורה 5 כתובה ב-3/4. ⧸ = מילוי חופשי / לשמור על הגרוב. תווים בכתום = לא ודאי בכתב היד.",
+ "sections": [
+  { "label": "", "repeat": "×3", "bars": ["CK4 CS8 K8 CK4 CS4", "CK4 CS4 CK8 K8 CS4"] },
+  { "label": "", "bars": ["CK4 CS8 K8 CK4 CS4", "S8 S8 S8 S8 S8 S8 S8 S8", "X4 CS4 CK8 K8 CS4"] },
+  { "label": "", "bars": ["CK4 CS4 CK8 K8 CS4", "CK2 S4f? X4"] },
+  { "label": "Fill", "bars": ["/"] },
+  { "label": "", "repeat": "×4", "bars": ["HK16 H16 H16 HS16? H16 H16 H16 HK16 H16 H16 H16 H16 HK16? H16 H16 H16"] },
+  { "label": "", "repeat": "×3", "bars": ["HK16 H16 H16 H16 H16 HS16 H16 H16 HK16 H16 HK16 H16 H16 HS16 H16 H16"] },
+  { "label": "3/4", "bars": ["HK16 H16 H16 H16 HK16 H16 HS16? H16 HK16 H16 H16 H16"] },
+  { "label": "", "repeat": "×2", "bars": ["HK8 H8 HS8 HK8 H8 HS8 HK8? H8"] },
+  { "label": "", "bars": ["HK8 H8 HS8 HK8 H8 H8 X4"] },
+  { "label": "Fill – cymbals / Break", "bars": ["/"] },
+  { "label": "", "repeat": "×3", "bars": ["HK16 H16 H16 H16 H16 H16 HS16 H16 HK16 H16 H16 HK16 H16 H16 HS16 H16"] },
+  { "label": "Fill", "bars": ["/"] },
+  { "label": "", "bars": ["CK8d? K16 CS8d? K16 CK8d? K16 CS8 K8", "S8 S8 S8 S8 S8 S8 S16 S16 S16 S16"] },
+  { "label": "", "repeat": "×4", "bars": ["CK8 K8 CS8 K8 CK8 K8 CS8 K8"] },
+  { "label": "Fill", "bars": ["/"] },
+  { "label": "", "repeat": "×4", "bars": ["CK8d? K16? CS8 K8 CS8d? K16? HS8 K8", "H8d? K16? HS8 K8 S16 S16 S16 S16 C4?"] }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "song": "Benny Greb",
+ "title": "Benny Greb – תרגילים",
+ "artist": "תרגילי גוסט נוטס",
+ "source": "Benny Greb – תרגילים (18 נוב׳)",
+ "note": "שני דפי האייפד (13 אוק׳ ו-18 נוב׳) מאוחדים כאן. אדום בדף = בס. ( ) = גוסט. תרגיל 5 ממשיך מעבר לצילום ולכן חלקי. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "תרגיל 1", "bars": ["H16 HS16g H16 HS16? HS16a HS16g H16 HS16g X2"] },
+  { "label": "תרגיל 3", "bars": [
+    "HK16 HS16g H16 HK16? HS16 HS16g HK16 HS16g? HK16 HS16g? H16 HK16? HS16 HS16g H16 HK16",
+    "H16 HK16 HS16g HS16 HK16 HS16g H16 HS16g X2"] },
+  { "label": "תרגיל 5", "bars": [
+    "HK16 HS16g HK16 HS16g H16 HK16? H16 HK16? HS16g HK16 HS16g HK16 HS16 HK16 HS16g HK16",
+    "HS16g H16 HK16 HS16g H16 HK16 HS16g HK16 HS16g HK16? HS16g HK16 HS16 HK16 HS16g HK16?",
+    "HK16 HS16g HK16 HS16g HS16 HK16 HS16g HS16g X2"] },
+  { "label": "תרגיל 4", "bars": ["HSK16? S16 HSK16? K16 HS16 HK16 K16 S16 HK16 S16? HS16 X16 HK16? K16? HS16? K16?"] }
+ ]
+}
