@@ -91,6 +91,12 @@ begin
   end loop;
 end $$;
 
+-- Explicit grants again, outside the DO block: with "Automatically expose new tables" OFF in Data API settings,
+-- the DO-block grants did not stick (2026-11-27: authenticated got 42501 on drum_songs). Safe to re-run.
+grant usage on schema stavihub to authenticated;
+grant select, insert, update, delete on stavihub.drum_songs, stavihub.drum_files to authenticated;
+grant usage, select on all sequences in schema stavihub to authenticated;
+
 -- ---------- storage: private bucket for files (50 MB per file) ----------
 insert into storage.buckets (id, name, public, file_size_limit)
   values ('stavihub', 'stavihub', false, 52428800)
