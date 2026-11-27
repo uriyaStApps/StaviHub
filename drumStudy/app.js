@@ -371,7 +371,7 @@ async function start() {
     sb.from("usage_logs").insert({ visitor_name: user.email, action: "drum_view" }).then(() => {});
   } catch (err) {
     console.error(err);
-    $("status").textContent = "שגיאה בטעינת הנתונים, נסו לרענן";
+    $("status").textContent = `שגיאה בטעינת הנתונים: ${[err?.code, err?.message, err?.hint].filter(Boolean).join(" · ") || err}`;
   }
 }
 start();
