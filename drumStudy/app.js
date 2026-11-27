@@ -88,7 +88,7 @@ function renderSongs() {
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
         ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
-        ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
+        ${(files.length || notationFor(s.title)) ? `<div class="attach">${notationFor(s.title) ? `<button data-notation="${s.id}" class="nt-btn">🎼 תווים מודפסים</button>` : ""}${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -347,6 +347,22 @@ $("import-input").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
+// ---------- printed notation ----------
+async function openNotation(song) {
+  const url = notationFor(song?.title);
+  if (!url) return;
+  $("nt-title").textContent = `${song.title} – תווים מודפסים`;
+  $("nt-page").innerHTML = `<p>טוען…</p>`;
+  $("nt-dlg").showModal();
+  try {
+    const data = await (await fetch(url + "?v=1")).json();
+    renderNotation($("nt-page"), data);
+    const orig = state.files.find((f) => f.title === data.source);
+    $("nt-orig").hidden = !orig;
+    $("nt-orig").onclick = () => { $("nt-dlg").close(); viewFile(orig.id); };
+  } catch (e) { console.error(e); $("nt-page").innerHTML = `<p>שגיאה בהצגת התווים: ${esc(e.message)}</p>`; }
+}
+
 // ---------- global clicks ----------
 document.addEventListener("click", async (e) => {
   const t = e.target;
@@ -374,6 +390,8 @@ document.addEventListener("click", async (e) => {
     f.song_id = null; renderSongFiles(); render();
     return toast('הקובץ הוסר מהשיר (נשאר בלשונית "תווים")');
   }
+  const nb = t.closest("[data-notation]");
+  if (nb) return openNotation(songById(Number(nb.dataset.notation)));
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
     const s = songById(Number(play.dataset.play));

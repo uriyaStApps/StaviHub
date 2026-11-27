@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="img/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -133,10 +133,22 @@
     <div id="view-body" class="viewer-body"></div>
   </dialog>
 
+  <!-- printed notation -->
+  <dialog id="nt-dlg" class="dlg viewer">
+    <div class="viewer-bar">
+      <b id="nt-title">תווים מודפסים</b>
+      <button class="btn small" id="nt-orig">המקור בכתב יד</button>
+      <button class="btn small" data-close>סגירה ✕</button>
+    </div>
+    <div class="viewer-body nt-body"><div id="nt-page" class="nt-page"></div></div>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <script src="notation.js?v=1"></script>
   <script src="seed_songs.js?v=1"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

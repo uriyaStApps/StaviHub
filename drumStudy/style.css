@@ -120,3 +120,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(245, 165, 74
   .who { font-size: 12px; text-align: left; }
   .grid { grid-template-columns: 1fr; }
 }
+
+/* printed notation */
+.nt-body { display: block; padding: 12px; }
+.nt-page { background: #fff; color: #111; border-radius: 8px; padding: 14px 12px 20px; max-width: 1000px; margin: 0 auto; direction: rtl; }
+.nt-page svg { display: block; direction: ltr; max-width: 100%; }
+.nt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+.nt-head b { font-size: 22px; }
+.nt-legend { font-size: 12px; color: #666; }
+.nt-note { font-size: 13px; color: #8a4b00; background: #fff4e5; padding: 6px 10px; border-radius: 6px; margin: 8px 0; }
+.nt-sec { margin: 14px 0 0; display: flex; gap: 8px; align-items: baseline; }
+.nt-label { font-weight: 700; font-size: 15px; }
+.nt-rep { font-size: 14px; background: #111; color: #fff; padding: 0 8px; border-radius: 99px; }
+.nt-text { margin: 4px 0; color: #333; }

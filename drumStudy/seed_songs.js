@@ -2,6 +2,7 @@
 const SEED_SONGS = [
  {
   "title": "Sledgehammer",
+  "youtube_url": "https://www.youtube.com/watch?v=OJWJE0x7T4Q",
   "status": "learning"
  },
  {
@@ -69,6 +70,7 @@ const SEED_SONGS = [
  },
  {
   "title": "כבוד",
+  "youtube_url": "https://www.youtube.com/watch?v=sU7ygB8GJzI",
   "status": "learning"
  },
  {

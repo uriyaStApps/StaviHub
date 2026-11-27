@@ -1,0 +1,17 @@
+{
+  "song": "Sledgehammer",
+  "source": "Sledgehammer – תווים",
+  "note": "תועתק מהדף בכתב יד. תווים בכתום = לא ודאי בכתב היד, כדאי לבדוק מול המקור.",
+  "sections": [
+    { "label": "פתיחה", "repeat": "×7", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8"] },
+    { "label": "פתיחה – תיבת מעבר", "bars": ["HK8 H8 HS8 H8 HK8 S16g? S16f? S4f?"] },
+    { "label": "Main", "repeat": "×5", "bars": ["HK8t H8t? H8t? HS8 HK8 HK8 H8 HS8 H8"] },
+    { "label": "Main – סיום", "bars": ["HK8 H8 HS8 HK8 S8f S8 X4"] },
+    { "label": "Main", "repeat": "×8", "text": "חוזרים על ה-Main 8 פעמים" },
+    { "label": "חלק ב׳", "repeat": "×3", "bars": ["SK4? CS8? HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8"] },
+    { "label": "חלק ב׳ – סיום", "bars": ["K4? CS8? HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 S8f S8f C8"] },
+    { "label": "חלק ג׳", "bars": ["HK8t H8t? H8t? HS8 HK8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8g HK8"] },
+    { "label": "חלק ג׳ – סיום", "bars": ["HK8 HS8 HS8 HK8 HK8 H8 HS8 H8", "X4 X4 HK8 H8 S8f S8"] },
+    { "label": "מבנה", "text": "Main ×8 ← חלק ב׳ ×2 ← סיום" }
+  ]
+}
