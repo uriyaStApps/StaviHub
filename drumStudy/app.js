@@ -103,10 +103,11 @@ function renderFiles() {
   const q = state.fq.trim().toLowerCase();
   // songs = linked to a song; exercises = everything not linked to a song (exercises, lessons, books)
   const isSong = (f) => !!songById(f.song_id);
-  $("cnt-songs").textContent = state.files.filter(isSong).length;
-  $("cnt-ex").textContent = state.files.filter((f) => !isSong(f)).length;
+  const sheets = state.files.filter((f) => !isAudio(f)); // recordings live only in the song card
+  $("cnt-songs").textContent = sheets.filter(isSong).length;
+  $("cnt-ex").textContent = sheets.filter((f) => !isSong(f)).length;
   document.querySelectorAll("#file-kind .subtab").forEach((b) => b.classList.toggle("active", b.dataset.kind === state.fkind));
-  const list = state.files.filter((f) => (state.fkind === "songs") === isSong(f))
+  const list = sheets.filter((f) => (state.fkind === "songs") === isSong(f))
     .filter((f) => !q || `${f.title} ${songById(f.song_id)?.title || ""}`.toLowerCase().includes(q));
   if (state.fkind === "songs") list.sort((a, b) => (songById(a.song_id).title.localeCompare(songById(b.song_id).title, "he")) || a.title.localeCompare(b.title, "he"));
   if (!list.length) {
