@@ -1,0 +1,18 @@
+{
+ "song": "אור גדול",
+ "title": "אור גדול",
+ "artist": "אמיר דדון",
+ "source": "אור גדול – תווים",
+ "note": "תועתק מדף האייפד. V = בית, C = פזמון (כמו בדף). השיר נגמר ב-2:40. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "פתיחה", "bars": ["CK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "%"] },
+  { "label": "V", "bars": ["CK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "%"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 H8 HK8 HS8 H8", "CK4 X4 X2"] },
+  { "label": "", "bars": ["CK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "%", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "C", "bars": ["CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "%", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "CK8 H8 CS8? H8 HK8 H8 HS8 H8"] },
+  { "label": "מעבר", "text": "now…", "bars": ["CK4 X4 S8? S8? S8? S8?"] },
+  { "label": "V", "bars": ["CK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "HK8 H8 HS8 H8 H8 HK8 HS8 H8", "CK8 H8 HS8 H8 HK8 H8 HS8 H8", "CK8 H8 HS8 H8 HK8 S16 S16 S16 S16"] },
+  { "label": "C", "bars": ["CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "%", "HK8 H8 HS8 H8 HK8 HK8 S4?", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "סיום", "bars": ["CK8 S8g? CK8 S8? S8f? S8? S16 S16 S16 S16", "CK4 S8f? X8 CK4 X4"] }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "song": "סאן דייגו",
+ "title": "סאן דייגו",
+ "source": "סאן דייגו – תווים",
+ "note": "תועתק מהדף בכתב יד (הצבעים בדף = חלקי השיר, שורה-שורה). הכניסה ב-1:12. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "כניסה 1:12", "bars": ["X4 X4 S8? S8? S8? S8?", "CK8 H8 HS8 H8 HK8 H8 HS8 CK8", "CK8 H8 HS8 H8 HK8 H8 HS8 H8"] },
+  { "label": "", "bars": ["CK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "%", "HK8 H8 HS8 H8 HK8 H8 HS16? S16? HK8", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "CK4 S4 X8 S8 X8 S8", "CK8 C8 CS8 C8 CK8 C8 CS8 C8", "%"] },
+  { "label": "", "bars": ["CK8 C8 CS8 C8 CK8 C8 CS8 C8", "%", "%", "CK8 C8 CS8 C8 CK8 CS4", "X2 X4 X4", "%"] },
+  { "label": "", "bars": ["X4 X4 S8? S8? S8? S8?", "CK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS16? S16? HK8", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "%", "HK8 H8 HS8 H8 HS16? S16? S16? S16? HK8", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8"] },
+  { "label": "סיום", "bars": ["HK8 H8 HS8 H8 HK8 S16? S16? S16? S16?", "CK8 H8 HS8 H8 HK8 HK8 HS8 H8", "HK8 H8 HS8 H8 HK8 HK8 HS8 H8", "CK4 X4 X2"] },
+  { "label": "תרגיל היי-הט", "bars": ["H8 H16 H16 H8 H8 H8 H16 H16 H8 H8"] }
+ ]
+}

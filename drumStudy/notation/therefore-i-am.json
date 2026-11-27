@@ -1,0 +1,25 @@
+{
+ "song": "Therefore I Am",
+ "title": "Therefore I Am",
+ "artist": "Billie Eilish",
+ "source": "Therefore I Am – תווים",
+ "note": "תועתק מהדף בכתב יד. C בעיגול אדום = פזמון. ① ② = סיומת ראשונה / שנייה. %% בדף = חזרה על 2 התיבות הקודמות. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "פתיחה", "text": "1 + 2 + 3 + 4 +", "bars": ["K4 K4 K4 K4", "K4 K4 K4 X4"] },
+  { "label": "בית", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%", "%"] },
+  { "label": "", "bars": ["%", "%", "X4 K4 X4 K4", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%"] },
+  { "label": "", "bars": ["X4 H8 H8 H8 H8 H8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%", "K4 K4 K4 X4"] },
+  { "label": "C", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%"] },
+  { "label": "① ", "bars": ["X4 HK8t HS8t H8t HK8t HS8t H8t HK8t HS8t H8t"] },
+  { "label": "② ", "bars": ["K4 K4 K4 K4"] },
+  { "label": "בית 2", "bars": ["%", "%", "K4 K4 K4 H8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 HK8 HS8 H8 HK8 HK8 HS8 H8", "%", "%"] },
+  { "label": "", "bars": ["K4 K4 K4 X4"] },
+  { "label": "C", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%"] },
+  { "label": "① ", "bars": ["X4 HK8t HS8t H8t HK8t HS8t H8t C4?"] },
+  { "label": "② ", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 HK8?", "%", "HK8 H8 HS8 H8 HK8 H8 HS8 C8?"] },
+  { "label": "גשר", "bars": ["%", "%", "X1", "%", "%", "%"] },
+  { "label": "C", "bars": ["HK8 H8 HS8 H8 HK8 H8 HS8 H8", "%", "%"] },
+  { "label": "① ", "bars": ["X4 HK8 H8 HS8 H8 HK8 H8"] },
+  { "label": "② ", "bars": ["X1"] }
+ ]
+}

@@ -26,6 +26,11 @@ const NOTATION_FILES = {
   "תרגילי סטיקינג 8/12/24": "notation/page00.json",
   "Licks 11/8/26": "notation/page13.json",
   "Virtual Insanity – הערות 16/9/26": "notation/page14.json",
+  "אור גדול – תווים": "notation/or-gadol.json",
+  "הללויה כי מלך אדוני – תווים": "notation/halleluya.json",
+  "הללויה כי מלך אדוני – תווים (2)": "notation/halleluya.json",
+  "Therefore I Am – תווים": "notation/therefore-i-am.json",
+  "סאן דייגו – תווים": "notation/san-diego.json",
 };
 function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 
