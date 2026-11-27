@@ -21,6 +21,11 @@ const NOTATION_FILES = {
   "דף תווים – כותרת לא ברורה (2)": "notation/page05.json",
   "תרגילים 1-3 – כותרת לא ברורה": "notation/page06.json",
   "דף תווים – כותרת לא ברורה (3)": "notation/page07.json",
+  "דף שיעור – כותרת לא ברורה": "notation/page09.json",
+  "דף תווים – כותרת מחוקה": "notation/page11.json",
+  "תרגילי סטיקינג 8/12/24": "notation/page00.json",
+  "Licks 11/8/26": "notation/page13.json",
+  "Virtual Insanity – הערות 16/9/26": "notation/page14.json",
 };
 function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 

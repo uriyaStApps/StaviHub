@@ -1,0 +1,22 @@
+{
+ "title": "דף תווים – כותרת מחוקה",
+ "source": "דף תווים – כותרת מחוקה",
+ "note": "הכותרת בדף מחוקה. השורה הראשונה והתיבות המחוקות לא הועתקו. השמות בצד השורות (…ing, …ts, P.C) חתוכים בצילום. כל הגרוב בשש-עשריות על ההיי-הט. תווים בכתום = לא ודאי.",
+ "sections": [
+  { "label": "", "bars": [
+    "CK16 H16 H16 H16 HK16 H16 HS16 H16 H16 H16 HS16 H16 HK16 H16 HS16 H16",
+    "H16 H16 HK16 H16 H16 H16 HS16 H16 HK16 H16 HS16 H16 H16 H16 HS16 H16"] },
+  { "label": "…ing", "bars": [
+    "HK16 H16 H16 H16 HK16 H16 HS16 H16 H16 H16 HS16 H16 HK16 H16 HS16 H16",
+    "HK16 H16 H16 H16 HK16 H16 HS16 H16 HK16 H16 HS16 HK16? HK16 H16 HS16 H16"] },
+  { "label": "…ts", "repeat": "×3", "bars": [
+    "CK16 H16 H16 H16 HK16 H16 HS16 H16 H16 H16 HS16 H16 HS16 H16 HS16 H16",
+    "HS16 H16 H16 H16 HK16 H16 HS16 H16 HK16 H16 HS16 HK16 HS16 H16 HS16 H16"] },
+  { "label": "P.C", "repeat": "×3", "bars": [
+    "CK16 H16 H16 H16 HK16 H16 HS16 H16 HK16 H16 HS16 H16 HS16 H16 HS16 H16",
+    "HK16 H16 H16 H16 HK16 H16 HS16 H16 HK16 H16 HS16 H16 HS16 H16 HS16 H16"] },
+  { "label": "C", "bars": [
+    "CK16 H16 H16 H16 HK16 H16 HS16 H16 HK16 H16 HS16 H16 HS16 H16 HS16 H16",
+    "HK16 HK16 H16 H16 HS16 H16 HS16 H16 S8 S8"] }
+ ]
+}

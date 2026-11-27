@@ -1,0 +1,11 @@
+{
+ "title": "תרגילי סטיקינג 8/12/24",
+ "source": "תרגילי סטיקינג 8/12/24",
+ "note": "כל תרגיל על הסנר, הסטיקינג (R/L) כתוב ליד כל תרגיל. ההערות בעברית בדף (כנראה מהירויות/דינמיקה) לא קריאות לי במלואן.",
+ "sections": [
+  { "label": "תרגיל 1", "text": "RLRRLL", "bars": ["S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t"] },
+  { "label": "תרגיל 2", "text": "RLRLRR LRLRLL", "bars": ["S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t S8t"] },
+  { "label": "תרגיל 3", "text": "RLLR LRRL", "bars": ["S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16"] },
+  { "label": "תרגיל 4", "text": "RLRRLLRR LRLLRRLL", "bars": ["S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16 S16"] }
+ ]
+}

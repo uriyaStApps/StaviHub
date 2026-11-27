@@ -1,0 +1,11 @@
+{
+ "title": "Licks 11/8/26",
+ "source": "Licks 11/8/26",
+ "note": "R/L = ידיים, K = בס. החלק התחתון בדף מסומן Hi-Hat ברגל. הערות בעברית ליד כל ליק (מהירויות) לא קריאות לי במלואן.",
+ "sections": [
+  { "label": "ליק 1", "text": "RLK", "bars": ["S8t S8t K8t S8t S8t K8t S8t S8t K8t S8t S8t K8t"] },
+  { "label": "ליק 2", "text": "RLKK", "bars": ["S16 S16 K16 K16 S16 S16 K16 K16 S16 S16 K16 K16 S16 S16 K16 K16"] },
+  { "label": "Hi-Hat ברגל – 1", "text": "RLK", "bars": ["SP8t S8t K8t SP8t S8t K8t SP8t S8t K8t SP8t S8t K8t"] },
+  { "label": "Hi-Hat ברגל – 2", "text": "RLRLL + K", "bars": ["SP16 S16 SK16 S16 S16 SP16 S16 SK16 S16 S16 X8 X4"] }
+ ]
+}
