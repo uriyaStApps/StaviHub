@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#120d09">
+  <title>DrumStudy</title>
+  <link rel="icon" type="image/png" href="img/icon.png">
+  <link rel="apple-touch-icon" href="img/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="./"><img src="img/icon.png" alt="" class="logo"><h1>Drum<span>Study</span></h1></a>
+    <div id="who" class="who"></div>
+  </header>
+
+  <nav class="tabs" hidden>
+    <button class="tab active" data-tab="songs">🥁 שירים</button>
+    <button class="tab" data-tab="files">📄 תווים</button>
+  </nav>
+
+  <main>
+    <p id="status" class="status">טוען…</p>
+
+    <section id="login" class="card login" hidden>
+      <img src="img/icon.png" alt="" class="logo-big">
+      <h2>DrumStudy</h2>
+      <p>לימוד תופים: שירים, תווים וקישורים ליוטיוב.</p>
+      <button id="google" class="btn primary" type="button">התחברות עם Google</button>
+      <div id="noaccess" class="notice" hidden></div>
+    </section>
+
+    <section id="view-songs" hidden>
+      <div class="toolbar">
+        <input type="search" id="song-q" placeholder="חיפוש שיר או אמן…">
+        <div class="chips" id="status-filter">
+          <button class="chip active" data-st="">הכל</button>
+          <button class="chip" data-st="learning">בתרגול</button>
+          <button class="chip" data-st="known">יודע</button>
+          <button class="chip" data-st="wishlist">רוצה ללמוד</button>
+        </div>
+        <button class="btn primary" id="add-song">+ שיר חדש</button>
+      </div>
+      <div id="songs" class="grid"></div>
+    </section>
+
+    <section id="view-files" hidden>
+      <div class="toolbar">
+        <input type="search" id="file-q" placeholder="חיפוש תווים…">
+        <button class="btn primary" id="add-file">+ העלאת תווים</button>
+      </div>
+      <div id="files" class="file-list"></div>
+    </section>
+  </main>
+
+  <!-- song add/edit -->
+  <dialog id="song-dlg" class="dlg">
+    <form id="song-form" method="dialog">
+      <h3 id="song-dlg-title">שיר חדש</h3>
+      <label>שם השיר<input name="title" required maxlength="200"></label>
+      <label>אמן / להקה<input name="artist" maxlength="200"></label>
+      <label>קישור ליוטיוב<input name="youtube_url" dir="ltr" placeholder="https://youtu.be/…"></label>
+      <div class="row2">
+        <label>קצב (BPM)<input name="bpm" type="number" min="20" max="400" dir="ltr"></label>
+        <label>סטטוס
+          <select name="status">
+            <option value="learning">בתרגול</option>
+            <option value="known">יודע</option>
+            <option value="wishlist">רוצה ללמוד</option>
+          </select>
+        </label>
+      </div>
+      <label>הערות<textarea name="notes" rows="3" placeholder="גרוב, מילויים, דגשים…"></textarea></label>
+      <div id="song-files-box" hidden>
+        <div class="label">תווים מצורפים</div>
+        <div id="song-files"></div>
+        <label class="btn small file-btn">+ צירוף קובץ<input type="file" id="song-file-input" accept="application/pdf,image/*" multiple hidden></label>
+      </div>
+      <p class="muted" id="song-new-hint">אחרי השמירה אפשר לצרף לשיר קבצי תווים.</p>
+      <div class="dlg-actions">
+        <button type="submit" class="btn primary" id="song-save">שמירה</button>
+        <button type="button" class="btn" data-close>ביטול</button>
+        <button type="button" class="btn danger" id="song-del" hidden>מחיקה</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- file upload -->
+  <dialog id="file-dlg" class="dlg">
+    <form id="file-form" method="dialog">
+      <h3>העלאת תווים</h3>
+      <label>קבצים (PDF או תמונה)<input type="file" name="files" accept="application/pdf,image/*" multiple required></label>
+      <label>שם (לא חובה, ברירת מחדל: שם הקובץ)<input name="title" maxlength="200"></label>
+      <label>שייך לשיר
+        <select name="song_id" id="file-song"></select>
+      </label>
+      <p class="muted" id="file-progress"></p>
+      <div class="dlg-actions">
+        <button type="submit" class="btn primary" id="file-go">העלאה</button>
+        <button type="button" class="btn" data-close>ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- file edit (rename / link to song) -->
+  <dialog id="fedit-dlg" class="dlg">
+    <form id="fedit-form" method="dialog">
+      <h3>עריכת תווים</h3>
+      <label>שם<input name="title" required maxlength="200"></label>
+      <label>שייך לשיר<select name="song_id" id="fedit-song"></select></label>
+      <div class="dlg-actions">
+        <button type="submit" class="btn primary">שמירה</button>
+        <button type="button" class="btn" data-close>ביטול</button>
+        <button type="button" class="btn danger" id="fedit-del">מחיקה</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- viewer -->
+  <dialog id="view-dlg" class="dlg viewer">
+    <div class="viewer-bar">
+      <b id="view-title"></b>
+      <a id="view-open" class="btn small" target="_blank" rel="noopener">פתיחה בחלון חדש</a>
+      <button class="btn small" data-close>סגירה ✕</button>
+    </div>
+    <div id="view-body" class="viewer-body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

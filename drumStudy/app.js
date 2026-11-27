@@ -1,0 +1,377 @@
+// DrumStudy (StaviHub): songs with YouTube links + sheet-music files.
+// Supabase schema "stavihub" (tables drum_songs, drum_files), private storage bucket "stavihub" (folder drum/).
+// Google sign-in + allow-list (stavihub.allowed_users).
+const SUPABASE_URL = "https://pualpwrkztjzhgpaqudm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TFMMqLxLWHatd3lXYrUlTQ_aO7MvaQ9";
+const BUCKET = "stavihub";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  db: { schema: "stavihub" },
+  auth: { detectSessionInUrl: false }, // handled in consumeAuthRedirect()
+});
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const STATUS = { learning: "בתרגול", known: "יודע", wishlist: "רוצה ללמוד" };
+const state = { tab: "songs", songs: [], files: [], q: "", fq: "", st: "", editing: null, editingFile: null };
+let user = null;
+
+function toast(msg, ms = 3500) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
+}
+function fail(what, error) { console.error(what, error); toast(`${what} נכשל: ${error?.message || error}`, 6000); }
+
+// ---------- YouTube ----------
+function ytId(url) {
+  if (!url) return null;
+  const m = String(url).trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function ytStart(url) {
+  const m = String(url || "").match(/[?&#](?:t|start)=(\d+h)?(\d+m)?(\d+)s?/);
+  if (!m) return 0;
+  return (parseInt(m[1]) || 0) * 3600 + (parseInt(m[2]) || 0) * 60 + (parseInt(m[3]) || 0);
+}
+
+// ---------- data ----------
+async function loadAll() {
+  const [s, f] = await Promise.all([
+    sb.from("drum_songs").select("*").order("title", { ascending: true }),
+    sb.from("drum_files").select("*").order("created_at", { ascending: false }),
+  ]);
+  if (s.error) throw s.error;
+  if (f.error) throw f.error;
+  state.songs = s.data; state.files = f.data;
+}
+const songById = (id) => state.songs.find((s) => s.id === id);
+const filesOf = (songId) => state.files.filter((f) => f.song_id === songId);
+const fileIcon = (f) => (String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
+
+// ---------- render ----------
+function render() {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
+  $("view-songs").hidden = state.tab !== "songs";
+  $("view-files").hidden = state.tab !== "files";
+  if (state.tab === "songs") renderSongs(); else renderFiles();
+}
+
+function renderSongs() {
+  const q = state.q.trim().toLowerCase();
+  const list = state.songs.filter((s) => (!state.st || s.status === state.st)
+    && (!q || `${s.title} ${s.artist || ""} ${s.notes || ""}`.toLowerCase().includes(q)));
+  if (!list.length) {
+    $("songs").innerHTML = `<div class="empty card" style="grid-column:1/-1">${state.songs.length ? "לא נמצאו שירים" : "עדיין אין שירים. לחצו על <b>+ שיר חדש</b> כדי להוסיף את הראשון 🥁"}</div>`;
+    return;
+  }
+  $("songs").innerHTML = list.map((s) => {
+    const id = ytId(s.youtube_url);
+    const media = id
+      ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון"></button>`
+      : `<div class="nothumb">🥁</div>`;
+    const files = filesOf(s.id);
+    return `<article class="card song">
+      ${media}
+      <div class="song-body">
+        <div class="song-head">
+          <div><h3>${esc(s.title)}</h3>${s.artist ? `<div class="artist">${esc(s.artist)}</div>` : ""}</div>
+          <button class="icon-btn" data-edit="${s.id}" title="עריכה">✏️</button>
+        </div>
+        <div class="meta">
+          <span class="pill st-${s.status}">${STATUS[s.status] || s.status}</span>
+          ${s.bpm ? `<span class="bpm">♩ = ${s.bpm}</span>` : ""}
+          ${s.youtube_url && !id ? `<a href="${esc(s.youtube_url)}" target="_blank" rel="noopener" class="link-btn">קישור</a>` : ""}
+          ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
+        </div>
+        ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ""}
+        ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function renderFiles() {
+  const q = state.fq.trim().toLowerCase();
+  const list = state.files.filter((f) => !q || `${f.title} ${songById(f.song_id)?.title || ""}`.toLowerCase().includes(q));
+  if (!list.length) {
+    $("files").innerHTML = `<div class="empty card">${state.files.length ? "לא נמצאו תווים" : "עדיין אין תווים. לחצו על <b>+ העלאת תווים</b> כדי להעלות PDF או תמונה."}</div>`;
+    return;
+  }
+  $("files").innerHTML = list.map((f) => {
+    const song = songById(f.song_id);
+    return `<div class="card file-row">
+      <span class="ic">${fileIcon(f)}</span>
+      <div class="grow">
+        <div class="name" data-view="${f.id}">${esc(f.title)}</div>
+        <div class="muted">${song ? `🎵 ${esc(song.title)}${song.artist ? ` · ${esc(song.artist)}` : ""}` : "לא משויך לשיר"} · ${new Date(f.created_at).toLocaleDateString("he-IL")}</div>
+      </div>
+      <button class="btn small" data-view="${f.id}">צפייה</button>
+      <button class="icon-btn" data-fedit="${f.id}" title="עריכה">✏️</button>
+    </div>`;
+  }).join("");
+}
+
+function songOptions(selected) {
+  return `<option value="">— בלי שיר —</option>` + state.songs.map((s) =>
+    `<option value="${s.id}" ${s.id === selected ? "selected" : ""}>${esc(s.title)}${s.artist ? ` · ${esc(s.artist)}` : ""}</option>`).join("");
+}
+
+// ---------- songs: add / edit / delete ----------
+function openSong(song) {
+  state.editing = song || null;
+  const f = $("song-form");
+  f.reset();
+  $("song-dlg-title").textContent = song ? "עריכת שיר" : "שיר חדש";
+  if (song) for (const k of ["title", "artist", "youtube_url", "bpm", "status", "notes"]) f.elements[k].value = song[k] ?? "";
+  $("song-del").hidden = !song;
+  $("song-files-box").hidden = !song;
+  $("song-new-hint").hidden = !!song;
+  renderSongFiles();
+  $("song-dlg").showModal();
+}
+function renderSongFiles() {
+  const s = state.editing;
+  if (!s) return;
+  const files = filesOf(s.id);
+  $("song-files").innerHTML = files.length
+    ? files.map((f) => `<div class="f"><span>${fileIcon(f)} ${esc(f.title)}</span><button type="button" class="link-btn" data-unlink="${f.id}">הסרה מהשיר</button></div>`).join("")
+    : `<span class="muted">אין עדיין תווים לשיר הזה</span>`;
+}
+
+$("song-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const row = {
+    title: f.title.value.trim(),
+    artist: f.artist.value.trim() || null,
+    youtube_url: f.youtube_url.value.trim() || null,
+    bpm: f.bpm.value ? parseInt(f.bpm.value, 10) : null,
+    status: f.status.value,
+    notes: f.notes.value.trim() || null,
+  };
+  if (!row.title) return;
+  if (row.youtube_url && !/^https?:\/\//i.test(row.youtube_url)) row.youtube_url = "https://" + row.youtube_url;
+  $("song-save").disabled = true;
+  const wasNew = !state.editing;
+  const res = state.editing
+    ? await sb.from("drum_songs").update(row).eq("id", state.editing.id).select().single()
+    : await sb.from("drum_songs").insert(row).select().single();
+  $("song-save").disabled = false;
+  if (res.error) return fail("שמירת השיר", res.error);
+  const i = state.songs.findIndex((s) => s.id === res.data.id);
+  if (i >= 0) state.songs[i] = res.data; else state.songs.push(res.data);
+  state.songs.sort((a, b) => a.title.localeCompare(b.title, "he"));
+  render();
+  if (wasNew) { openSong(res.data); toast("השיר נשמר. אפשר לצרף לו תווים עכשיו."); }
+  else { $("song-dlg").close(); toast("נשמר ✓"); }
+});
+
+$("song-del").addEventListener("click", async () => {
+  const s = state.editing;
+  if (!s || !confirm(`למחוק את "${s.title}"?\nקבצי התווים שלו יישארו בלשונית "תווים".`)) return;
+  const { error } = await sb.from("drum_songs").delete().eq("id", s.id);
+  if (error) return fail("המחיקה", error);
+  state.songs = state.songs.filter((x) => x.id !== s.id);
+  state.files.forEach((f) => { if (f.song_id === s.id) f.song_id = null; });
+  $("song-dlg").close();
+  render();
+  toast("השיר נמחק");
+});
+
+$("song-file-input").addEventListener("change", async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length || !state.editing) return;
+  await uploadFiles(files, state.editing.id, "", (m) => { $("song-files").innerHTML = `<span class="muted">${esc(m)}</span>`; });
+  renderSongFiles();
+  render();
+});
+
+// ---------- files: upload / view / edit / delete ----------
+function storageKey(file) {
+  // storage keys must be ASCII: keep only the extension of the (often Hebrew) file name
+  const ext = (file.name.match(/\.([a-z0-9]{1,6})$/i)?.[1] || "bin").toLowerCase();
+  return `drum/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+}
+const baseName = (name) => name.replace(/\.[^.]+$/, "");
+
+async function uploadFiles(files, songId, title, progress) {
+  let ok = 0;
+  for (const [i, file] of files.entries()) {
+    progress?.(`מעלה ${i + 1} מתוך ${files.length}: ${file.name}`);
+    if (file.size > 50 * 1024 * 1024) { toast(`${file.name} גדול מ-50MB, דילגתי עליו`, 6000); continue; }
+    const path = storageKey(file);
+    const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
+    if (up.error) { fail(`העלאת ${file.name}`, up.error); continue; }
+    const row = {
+      song_id: songId || null,
+      title: (files.length === 1 && title) ? title : (title ? `${title} (${i + 1})` : baseName(file.name)),
+      path, mime: file.type || null, size_bytes: file.size,
+    };
+    const ins = await sb.from("drum_files").insert(row).select().single();
+    if (ins.error) { await sb.storage.from(BUCKET).remove([path]); fail(`שמירת ${file.name}`, ins.error); continue; }
+    state.files.unshift(ins.data);
+    ok++;
+  }
+  progress?.("");
+  if (ok) toast(ok === 1 ? "הקובץ הועלה ✓" : `${ok} קבצים הועלו ✓`);
+  return ok;
+}
+
+$("add-file").addEventListener("click", () => {
+  $("file-form").reset();
+  $("file-song").innerHTML = songOptions(null);
+  $("file-progress").textContent = "";
+  $("file-dlg").showModal();
+});
+$("file-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const files = [...f.files.files];
+  if (!files.length) return;
+  $("file-go").disabled = true;
+  const ok = await uploadFiles(files, f.song_id.value ? Number(f.song_id.value) : null, f.title.value.trim(), (m) => ($("file-progress").textContent = m));
+  $("file-go").disabled = false;
+  if (ok) { $("file-dlg").close(); render(); }
+});
+
+async function viewFile(id) {
+  const f = state.files.find((x) => x.id === id);
+  if (!f) return;
+  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
+  if (error) return fail("פתיחת הקובץ", error);
+  const url = data.signedUrl;
+  $("view-title").textContent = f.title;
+  $("view-open").href = url;
+  $("view-body").innerHTML = String(f.mime || "").startsWith("image/")
+    ? `<img src="${esc(url)}" alt="${esc(f.title)}">`
+    : `<iframe src="${esc(url)}" title="${esc(f.title)}"></iframe>`;
+  $("view-dlg").showModal();
+}
+$("view-dlg").addEventListener("close", () => { $("view-body").innerHTML = ""; });
+
+function openFileEdit(id) {
+  const f = state.files.find((x) => x.id === id);
+  if (!f) return;
+  state.editingFile = f;
+  $("fedit-form").elements.title.value = f.title;
+  $("fedit-song").innerHTML = songOptions(f.song_id);
+  $("fedit-dlg").showModal();
+}
+$("fedit-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = state.editingFile, el = e.target.elements;
+  const row = { title: el.title.value.trim(), song_id: el.song_id.value ? Number(el.song_id.value) : null };
+  if (!row.title) return;
+  const { error } = await sb.from("drum_files").update(row).eq("id", f.id);
+  if (error) return fail("השמירה", error);
+  Object.assign(f, row);
+  $("fedit-dlg").close();
+  render();
+  toast("נשמר ✓");
+});
+$("fedit-del").addEventListener("click", async () => {
+  const f = state.editingFile;
+  if (!f || !confirm(`למחוק את "${f.title}"? הקובץ יימחק לגמרי.`)) return;
+  const st = await sb.storage.from(BUCKET).remove([f.path]);
+  if (st.error) return fail("מחיקת הקובץ", st.error);
+  const { error } = await sb.from("drum_files").delete().eq("id", f.id);
+  if (error) return fail("המחיקה", error);
+  state.files = state.files.filter((x) => x.id !== f.id);
+  $("fedit-dlg").close();
+  render();
+  toast("נמחק");
+});
+
+// ---------- global clicks ----------
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const tab = t.closest(".tab");
+  if (tab) { state.tab = tab.dataset.tab; return render(); }
+  const chip = t.closest("#status-filter .chip");
+  if (chip) {
+    state.st = chip.dataset.st;
+    document.querySelectorAll("#status-filter .chip").forEach((c) => c.classList.toggle("active", c === chip));
+    return renderSongs();
+  }
+  if (t.closest("[data-close]")) return t.closest("dialog").close();
+  if (t.closest("#add-song")) return openSong(null);
+  const ed = t.closest("[data-edit]");
+  if (ed) return openSong(songById(Number(ed.dataset.edit)));
+  const v = t.closest("[data-view]");
+  if (v) return viewFile(Number(v.dataset.view));
+  const fe = t.closest("[data-fedit]");
+  if (fe) return openFileEdit(Number(fe.dataset.fedit));
+  const ul = t.closest("[data-unlink]");
+  if (ul) {
+    const f = state.files.find((x) => x.id === Number(ul.dataset.unlink));
+    const { error } = await sb.from("drum_files").update({ song_id: null }).eq("id", f.id);
+    if (error) return fail("ההסרה", error);
+    f.song_id = null; renderSongFiles(); render();
+    return toast('הקובץ הוסר מהשיר (נשאר בלשונית "תווים")');
+  }
+  const play = t.closest("[data-play]");
+  if (play && !play.classList.contains("playing")) {
+    const s = songById(Number(play.dataset.play));
+    const id = ytId(s.youtube_url), start = ytStart(s.youtube_url);
+    play.classList.add("playing");
+    play.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start ? `&start=${start}` : ""}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(s.title)}"></iframe>`;
+  }
+});
+$("song-q").addEventListener("input", (e) => { state.q = e.target.value; renderSongs(); });
+$("file-q").addEventListener("input", (e) => { state.fq = e.target.value; renderFiles(); });
+
+// ---------- sign-in ----------
+const redirectTo = location.origin + location.pathname;
+$("google").addEventListener("click", () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } }));
+document.addEventListener("click", (e) => { if (e.target.closest("#logout")) sb.auth.signOut().then(() => location.reload()); });
+
+async function consumeAuthRedirect() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  let err = hash.get("error_description") || query.get("error_description");
+  try {
+    if (hash.get("access_token") && hash.get("refresh_token")) {
+      const { error } = await sb.auth.setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") });
+      if (error) err = error.message;
+    } else if (query.get("code")) {
+      const { error } = await sb.auth.exchangeCodeForSession(query.get("code"));
+      if (error) err = error.message;
+    }
+  } catch (e) { err = e.message; }
+  if (location.hash || location.search) history.replaceState(null, "", location.pathname);
+  return err;
+}
+
+function showLogin(html) {
+  $("status").textContent = "";
+  $("login").hidden = false;
+  $("google").hidden = !!html;
+  $("noaccess").hidden = !html;
+  if (html) $("noaccess").innerHTML = html;
+}
+
+async function start() {
+  const authErr = await consumeAuthRedirect();
+  const { data: { session } } = await sb.auth.getSession();
+  user = session?.user || null;
+  if (!user) { showLogin(); if (authErr) { $("noaccess").hidden = false; $("noaccess").textContent = `הכניסה נכשלה: ${authErr}`; } return; }
+  const { data: me, error: meErr } = await sb.from("allowed_users").select("email").ilike("email", user.email).maybeSingle();
+  if (meErr && ["PGRST205", "PGRST106", "42P01", "3F000"].includes(meErr.code)) {
+    return showLogin(`מחובר בתור <b dir="ltr">${esc(user.email)}</b> ✓<br>המערכת עדיין לא הוגדרה: צריך להריץ את supabase_setup.sql ב-Supabase ולהוסיף את הסכמה stavihub ל-Exposed schemas.<br><button class="link-btn" id="logout">התנתקות</button>`);
+  }
+  if (meErr || !me) {
+    return showLogin(`מחובר בתור <b dir="ltr">${esc(user.email)}</b>, אבל הכתובת הזו לא ברשימת המורשים.<br><button class="link-btn" id="logout">התחברות עם חשבון אחר</button>`);
+  }
+  $("who").innerHTML = `${esc(user.user_metadata?.full_name || user.email)} · <button class="link-btn" id="logout">התנתקות</button>`;
+  try {
+    await loadAll();
+    $("status").textContent = "";
+    document.querySelector(".tabs").hidden = false;
+    render();
+    sb.from("usage_logs").insert({ visitor_name: user.email, action: "drum_view" }).then(() => {});
+  } catch (err) {
+    console.error(err);
+    $("status").textContent = "שגיאה בטעינת הנתונים, נסו לרענן";
+  }
+}
+start();
