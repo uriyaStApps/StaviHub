@@ -1,0 +1,20 @@
+{
+ "song": "Californication",
+ "title": "Californication",
+ "artist": "Red Hot Chili Peppers",
+ "source": "Californication – תווים",
+ "note": "תועתק מהדף בכתב יד. ( ) = גוסט כמו בדף. תווים בכתום = לא ודאי בכתב היד, כדאי לבדוק מול המקור.",
+ "sections": [
+  { "label": "Intro", "repeat": "×8", "bars": ["HK8 H8 HS8 HS8g? H16 S16g? HK8 HS8 HS8g?"] },
+  { "label": "", "bars": ["HK8 H8 HS8 HS8? HK8 H8 HS8 H8", "HK8 H8 HS8 HS8? HK8 H8 CS4"] },
+  { "label": "Main Beat", "repeat": "×8", "bars": ["HK8 H8 HS8 H8 HK8? H8 HS8 H8"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 HK8 S8? S8? K8?"] },
+  { "label": "", "repeat": "×11", "bars": ["CK8 H8 HS8 HS8g HS8g HK8? H8 HS8?"] },
+  { "label": "", "bars": ["HK8 H8 HS8 H8 HK8 S16? S16? S16? S16?"] },
+  { "label": "Chorus", "bars": [
+    "CK8 H8 HS8 H8 CK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8",
+    "CK8 H8 HS8 H8 CK8 H8 HS8 CK8", "H8 HK8 HS8 HS8 H16 S16? HK8 HS8 H8",
+    "CK8 H8 HS8 H8 CK8 H8 HS8 H8", "HK8 H8 HS8 H8 HK8 H8 HS8 H8",
+    "CK8 H8 HS8 H8 HS16 S16 CK8 CK8 CK8", "X1"] }
+ ]
+}

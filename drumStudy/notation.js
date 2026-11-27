@@ -8,6 +8,7 @@ const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", P: "d/4/x2", C: "a/5/x2", R: "f/5/
 // transcriptions by source file title (as uploaded) -> json path
 const NOTATION_FILES = {
   "Sledgehammer – תווים": "notation/sledgehammer.json",
+  "Californication – תווים": "notation/californication.json",
 };
 function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 
