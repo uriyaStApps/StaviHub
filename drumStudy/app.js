@@ -357,12 +357,23 @@ async function openNotation(f) {
   $("nt-title").textContent = f.title.replace(/\s*–\s*תווים$/, "");
   $("nt-page").innerHTML = `<p>טוען…</p>`;
   $("nt-dlg").showModal();
-  $("nt-orig").onclick = () => { $("nt-dlg").close(); viewFile(f.id, true); };
+  $("nt-orig").onclick = () => document.getElementById("nt-photo")?.scrollIntoView({ behavior: "smooth" });
   try {
     const data = await (await fetch(url + "?v=" + NOTATION_VERSION)).json();
     await new Promise((r) => requestAnimationFrame(r)); // dialog laid out -> real width
     renderNotation($("nt-page"), data);
   } catch (e) { console.error(e); $("nt-page").innerHTML = `<p>שגיאה בהצגת התווים: ${esc(e.message)}</p>`; }
+  // the handwritten original, below the printed version
+  const { data: su } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
+  if (su?.signedUrl) {
+    const box = document.createElement("div");
+    box.id = "nt-photo";
+    box.className = "nt-photo";
+    box.innerHTML = String(f.mime || "").startsWith("image/")
+      ? `<h3>📷 המקור בכתב יד</h3><img src="${esc(su.signedUrl)}" alt="${esc(f.title)}">`
+      : `<h3>📷 המקור</h3><a class="link-btn" href="${esc(su.signedUrl)}" target="_blank" rel="noopener">פתיחת הקובץ המקורי</a>`;
+    $("nt-page").appendChild(box);
+  }
   return true;
 }
 const NOTATION_VERSION = 4;
