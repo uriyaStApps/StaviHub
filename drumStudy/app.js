@@ -50,6 +50,7 @@ async function loadAll() {
 }
 const songById = (id) => state.songs.find((s) => s.id === id);
 const filesOf = (songId) => state.files.filter((f) => f.song_id === songId);
+const isAudio = (f) => String(f.mime || "").startsWith("audio/");
 const fileIcon = (f) => (notationForFile(f) ? "🎼" : String(f.mime || "").startsWith("audio/") ? "🎧" : String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
 
 // ---------- render ----------
@@ -70,10 +71,14 @@ function renderSongs() {
   }
   $("songs").innerHTML = list.map((s) => {
     const id = ytId(s.youtube_url);
+    const all = filesOf(s.id);
+    const audios = all.filter(isAudio);
+    const files = all.filter((f) => !isAudio(f));
+    // recordings sit in the media area like the YouTube video (player loads on click)
+    const audioBox = audios.map((f) => `<div class="rec" data-rec="${f.id}"><button class="rec-play" data-recplay="${f.id}" aria-label="ניגון">▶</button><span class="rec-name">🎧 ${esc(f.title.replace(/^.*–\s*/, "") || f.title)}</span></div>`).join("");
     const media = id
-      ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון"></button>`
-      : `<div class="nothumb">🥁</div>`;
-    const files = filesOf(s.id);
+      ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון"></button>${audioBox}`
+      : audios.length ? `<div class="nothumb rec-only">🎧</div>${audioBox}` : `<div class="nothumb">🥁</div>`;
     return `<article class="card song">
       ${media}
       <div class="song-body">
@@ -404,6 +409,14 @@ document.addEventListener("click", async (e) => {
     if (error) return fail("ההסרה", error);
     f.song_id = null; renderSongFiles(); render();
     return toast('הקובץ הוסר מהשיר (נשאר בלשונית "תווים")');
+  }
+  const rp = t.closest("[data-recplay]");
+  if (rp) {
+    const f = state.files.find((x) => x.id === Number(rp.dataset.recplay));
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
+    if (error) return fail("ניגון ההקלטה", error);
+    rp.closest(".rec").innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}"></audio>`;
+    return;
   }
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
