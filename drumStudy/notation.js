@@ -112,7 +112,7 @@ function renderNotation(el, data) {
     }));
     pending = [];
   }
-  const width = Math.max(330, Math.min(980, el.clientWidth - 28));
+  const width = Math.max(330, Math.min(980, window.innerWidth - 70));
   const perLine = width >= 760 ? 4 : width >= 520 ? 3 : 2;
   const lineH = 165, lead = 58, barW = (width - 12 - lead) / perLine;
   const lines = Math.ceil(bars.length / perLine);

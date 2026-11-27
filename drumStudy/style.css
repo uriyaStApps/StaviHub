@@ -124,7 +124,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(245, 165, 74
 /* printed notation */
 .nt-body { display: block; padding: 12px; }
 .nt-page { background: #fff; color: #111; border-radius: 6px; padding: 18px 14px 22px; max-width: 1010px; margin: 0 auto; font-family: Georgia, "Times New Roman", Heebo, serif; }
-.nt-page svg { display: block; max-width: 100%; height: auto; }
+.nt-page svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.nt-svg { direction: ltr; }
+.nt-page { width: min(1010px, 100%); }
 .nt-top { text-align: center; position: relative; margin-bottom: 6px; }
 .nt-top h2 { margin: 0; font-size: 34px; font-weight: 400; letter-spacing: .5px; }
 .nt-artist { text-align: right; font-size: 15px; margin-top: 2px; }
