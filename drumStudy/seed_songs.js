@@ -80,6 +80,7 @@ const SEED_SONGS = [
  },
  {
   "title": "אתה גבור לעולם",
+  "youtube_url": "https://www.youtube.com/watch?v=dv30TWM6Efs",
   "status": "learning"
  },
  {
