@@ -50,7 +50,7 @@ async function loadAll() {
 }
 const songById = (id) => state.songs.find((s) => s.id === id);
 const filesOf = (songId) => state.files.filter((f) => f.song_id === songId);
-const fileIcon = (f) => (String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
+const fileIcon = (f) => (notationForFile(f.title) ? "🎼" : String(f.mime || "").startsWith("audio/") ? "🎧" : String(f.mime || "").startsWith("image/") ? "🖼️" : "📄");
 
 // ---------- render ----------
 function render() {
@@ -88,7 +88,7 @@ function renderSongs() {
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
         ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
-        ${(files.length || notationFor(s.title)) ? `<div class="attach">${notationFor(s.title) ? `<button data-notation="${s.id}" class="nt-btn">🎼 תווים מודפסים</button>` : ""}${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
+        ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -239,16 +239,18 @@ $("file-form").addEventListener("submit", async (e) => {
   if (ok) { $("file-dlg").close(); render(); }
 });
 
-async function viewFile(id) {
+async function viewFile(id, original = false) {
   const f = state.files.find((x) => x.id === id);
   if (!f) return;
+  if (!original && notationForFile(f.title)) return openNotation(f);
   const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
   if (error) return fail("פתיחת הקובץ", error);
   const url = data.signedUrl;
   $("view-title").textContent = f.title;
   $("view-open").href = url;
-  $("view-body").innerHTML = String(f.mime || "").startsWith("image/")
-    ? `<img src="${esc(url)}" alt="${esc(f.title)}">`
+  const mime = String(f.mime || "");
+  $("view-body").innerHTML = mime.startsWith("image/") ? `<img src="${esc(url)}" alt="${esc(f.title)}">`
+    : mime.startsWith("audio/") ? `<audio controls autoplay src="${esc(url)}" style="width:min(600px,90%)"></audio>`
     : `<iframe src="${esc(url)}" title="${esc(f.title)}"></iframe>`;
   $("view-dlg").showModal();
 }
@@ -348,20 +350,22 @@ $("import-input").addEventListener("change", async (e) => {
 });
 
 // ---------- printed notation ----------
-async function openNotation(song) {
-  const url = notationFor(song?.title);
-  if (!url) return;
-  $("nt-title").textContent = `${song.title} – תווים מודפסים`;
+// a sheet that was transcribed opens as printed notation; the photo stays one click away
+async function openNotation(f) {
+  const url = notationForFile(f?.title);
+  if (!url) return false;
+  $("nt-title").textContent = f.title.replace(/\s*–\s*תווים$/, "");
   $("nt-page").innerHTML = `<p>טוען…</p>`;
   $("nt-dlg").showModal();
+  $("nt-orig").onclick = () => { $("nt-dlg").close(); viewFile(f.id, true); };
   try {
-    const data = await (await fetch(url + "?v=1")).json();
+    const data = await (await fetch(url + "?v=" + NOTATION_VERSION)).json();
+    await new Promise((r) => requestAnimationFrame(r)); // dialog laid out -> real width
     renderNotation($("nt-page"), data);
-    const orig = state.files.find((f) => f.title === data.source);
-    $("nt-orig").hidden = !orig;
-    $("nt-orig").onclick = () => { $("nt-dlg").close(); viewFile(orig.id); };
   } catch (e) { console.error(e); $("nt-page").innerHTML = `<p>שגיאה בהצגת התווים: ${esc(e.message)}</p>`; }
+  return true;
 }
+const NOTATION_VERSION = 2;
 
 // ---------- global clicks ----------
 document.addEventListener("click", async (e) => {
@@ -390,8 +394,6 @@ document.addEventListener("click", async (e) => {
     f.song_id = null; renderSongFiles(); render();
     return toast('הקובץ הוסר מהשיר (נשאר בלשונית "תווים")');
   }
-  const nb = t.closest("[data-notation]");
-  if (nb) return openNotation(songById(Number(nb.dataset.notation)));
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
     const s = songById(Number(play.dataset.play));

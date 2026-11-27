@@ -1,75 +1,123 @@
-// Printed drum notation from a compact text format, rendered with VexFlow.
-// Token = instruments + duration + flags, e.g. "HK8" (hi-hat+kick, eighth), "S16g" (ghost snare 16th), "HK8t" (triplet), "S4f?" (flam, unsure).
-// Instruments: H hi-hat, O open hi-hat, C crash, R ride, S snare, K kick, T high tom, M mid tom, F floor tom, X rest.
-const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", C: "a/5/x2", R: "f/5/x2", S: "c/5", K: "f/4", T: "e/5", M: "d/5", F: "a/4" };
-const NOTATION_INDEX = { "sledgehammer": "notation/sledgehammer.json" };
+// Printed drum notation (VexFlow), from a compact text format transcribed from Uriya's handwritten pages.
+// Bar = space-separated tokens: instruments + duration + flags. "%" alone = repeat previous bar.
+//   instruments: H hi-hat, O open hi-hat, P hi-hat foot, C crash, R ride, B ride bell, S snare, K kick, T high tom, M mid tom, F floor tom, X rest
+//   duration: 1 2 4 8 16 32, "d" after it = dotted; flags: t triplet, g ghost, f flam, a accent, ? unsure (orange)
+// e.g. "HK8 H8 HS8a H8"  "S16g?"  "K8d S16"  "HK8t H8t H8t"
+const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", P: "d/4/x2", C: "a/5/x2", R: "f/5/x2", B: "f/5/d2", S: "c/5", K: "f/4", T: "e/5", M: "d/5", F: "a/4" };
+
+// transcriptions by source file title (as uploaded) -> json path
+const NOTATION_FILES = {
+  "Sledgehammer – תווים": "notation/sledgehammer.json",
+};
+function notationForFile(title) { return NOTATION_FILES[String(title || "").trim()] || null; }
 
 function parseToken(tok) {
-  const m = tok.match(/^([HOCRSKTMFX]+)(\d+)([tgf?]*)$/);
-  if (!m) throw new Error("bad token " + tok);
-  return { inst: m[1], dur: m[2], triplet: m[3].includes("t"), ghost: m[3].includes("g"), flam: m[3].includes("f"), unsure: m[3].includes("?") };
+  const m = tok.match(/^([HOPCRBSKTMFX]+)(\d+)(d?)([tgfa?]*)$/);
+  if (!m) throw new Error("לא הבנתי את הסימון " + tok);
+  return { inst: m[1], dur: m[2], dot: !!m[3], triplet: m[4].includes("t"), ghost: m[4].includes("g"), flam: m[4].includes("f"), accent: m[4].includes("a"), unsure: m[4].includes("?") };
 }
+const keyOrder = (k) => { const [l, o] = k.split("/"); return parseInt(o) * 7 + "cdefgab".indexOf(l); };
 
-function drawBar(VF, ctx, x, y, w, barText, first) {
-  const stave = new VF.Stave(x, y, w);
-  if (first) stave.addClef("percussion").addTimeSignature("4/4");
-  stave.setContext(ctx).draw();
+function buildNotes(VF, barText) {
+  if (barText.trim() === "%") return { notes: [new VF.RepeatNote("1", { duration: "w" })], tuplets: [], beams: [] };
   const toks = barText.trim().split(/\s+/).map(parseToken);
   const notes = toks.map((t) => {
-    if (t.inst === "X") return new VF.StaveNote({ keys: ["b/4"], duration: t.dur + "r" });
-    const keys = [...t.inst].map((c) => DRUM_KEYS[c]).sort((a, b) => noteOrder(a) - noteOrder(b));
-    const n = new VF.StaveNote({ keys, duration: t.dur, stem_direction: VF.Stem.UP });
-    if (t.inst.includes("O")) n.addModifier(new VF.Annotation("o").setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
-    if (t.ghost) n.addModifier(new VF.Annotation("( )").setFont("sans-serif", 9).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
-    if (t.flam) {
-      const g = new VF.GraceNote({ keys: ["c/5"], duration: "8", slash: true, stem_direction: VF.Stem.UP });
-      n.addModifier(new VF.GraceNoteGroup([g], false), 0);
+    const dur = t.dur + (t.dot ? "d" : "");
+    if (t.inst === "X") {
+      const r = new VF.StaveNote({ keys: ["b/4"], duration: dur + "r" });
+      if (t.dot) VF.Dot.buildAndAttach([r], { all: true });
+      return r;
     }
+    const keys = [...new Set([...t.inst].map((c) => DRUM_KEYS[c]))].sort((a, b) => keyOrder(a) - keyOrder(b));
+    const n = new VF.StaveNote({ keys, duration: dur, stem_direction: 1 });
+    if (t.dot) VF.Dot.buildAndAttach([n], { all: true });
+    if (t.inst.includes("O")) n.addModifier(new VF.Annotation("o").setFont("serif", 11).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+    if (t.accent) n.addModifier(new VF.Articulation("a>").setPosition(VF.Modifier.Position.ABOVE), 0);
+    if (t.ghost) {
+      const si = keys.indexOf("c/5");
+      n.addModifier(new VF.Parenthesis(VF.ModifierPosition ? VF.ModifierPosition.LEFT : 1), si < 0 ? 0 : si);
+      n.addModifier(new VF.Parenthesis(VF.ModifierPosition ? VF.ModifierPosition.RIGHT : 2), si < 0 ? 0 : si);
+    }
+    if (t.flam) n.addModifier(new VF.GraceNoteGroup([new VF.GraceNote({ keys: ["c/5"], duration: "8", slash: true, stem_direction: VF.Stem.UP })], false), 0);
     if (t.unsure) n.setStyle({ fillStyle: "#c86a00", strokeStyle: "#c86a00" });
     return n;
   });
   const tuplets = [];
-  for (let i = 0; i < toks.length; i++) {
-    if (toks[i].triplet && toks[i + 1]?.triplet && toks[i + 2]?.triplet) { tuplets.push(new VF.Tuplet(notes.slice(i, i + 3))); i += 2; }
+  for (let i = 0; i + 2 < toks.length; i++) {
+    if (toks[i].triplet && toks[i + 1].triplet && toks[i + 2].triplet) { tuplets.push(new VF.Tuplet(notes.slice(i, i + 3), { bracketed: false })); i += 2; }
   }
+  const beams = VF.Beam.generateBeams(notes, { stem_direction: 1, groups: [new VF.Fraction(1, 4)] });
+  return { notes, tuplets, beams };
+}
+
+function drawBar(VF, ctx, x, y, w, barText, opts) {
+  const stave = new VF.Stave(x, y, w);
+  if (opts.clef) stave.addClef("percussion");
+  if (opts.time) stave.addTimeSignature("4/4");
+  if (opts.repeatStart) stave.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
+  if (opts.repeatEnd) stave.setEndBarType(VF.Barline.type.REPEAT_END);
+  if (opts.measure) stave.setMeasure(opts.measure);
+  stave.setContext(ctx).draw();
+  const { notes, tuplets, beams } = buildNotes(VF, barText);
   const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
-  const beams = VF.Beam.generateBeams(notes, { stem_direction: VF.Stem.UP, groups: [new VF.Fraction(1, 4)] });
-  new VF.Formatter().joinVoices([voice]).format([voice], w - (first ? 80 : 25));
+  new VF.Formatter().joinVoices([voice]).formatToStave([voice], stave);
   voice.draw(ctx, stave);
   beams.forEach((b) => b.setContext(ctx).draw());
   tuplets.forEach((t) => t.setContext(ctx).draw());
 }
-function noteOrder(k) { const [l, o] = k.split("/"); return parseInt(o) * 7 + "cdefgab".indexOf(l); }
 
-// Renders a transcription object into `el` (white "paper" page). Returns nothing; throws on bad data.
+// Renders a transcription into `el` as a white printed page: bars flow across full lines (4 per line on desktop),
+// each section starts with its boxed name above the bar, repeat count and remarks next to it.
 function renderNotation(el, data) {
   const VF = Vex.Flow;
-  el.innerHTML = `<div class="nt-head"><b>${data.song}</b><span class="nt-legend">HH = x מעל הקווים · סנר = קו אמצעי · בס = למטה</span></div>${data.note ? `<p class="nt-note">${data.note}</p>` : ""}`;
-  const width = Math.max(320, el.clientWidth - 24);
+  const esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  el.innerHTML = `<div class="nt-top"><h2>${esc2(data.title || data.song)}</h2>${data.artist ? `<div class="nt-artist">${esc2(data.artist)}</div>` : ""}${data.tempo ? `<div class="nt-tempo">♩ = ${esc2(data.tempo)}</div>` : ""}</div>`
+    + (data.note ? `<p class="nt-note">${esc2(data.note)}</p>` : "");
+  // flatten: every bar carries the label/remark of the section it opens
+  const bars = []; let pending = [];
   for (const sec of data.sections) {
-    const h = document.createElement("div");
-    h.className = "nt-sec";
-    h.innerHTML = `<span class="nt-label">${sec.label}</span>${sec.repeat ? `<span class="nt-rep">${sec.repeat}</span>` : ""}`;
-    el.appendChild(h);
-    if (sec.text) { const p = document.createElement("p"); p.className = "nt-text"; p.textContent = sec.text; el.appendChild(p); }
-    if (!sec.bars?.length) continue;
-    const barW = Math.min(360, Math.max(250, width / 2 - 10));
-    const perLine = Math.max(1, Math.floor((width - 80) / barW));
-    const lines = Math.ceil(sec.bars.length / perLine);
-    const box = document.createElement("div");
-    el.appendChild(box);
-    const renderer = new VF.Renderer(box, VF.Renderer.Backends.SVG);
-    renderer.resize(width, lines * 130 + 10);
-    const ctx = renderer.getContext();
-    sec.bars.forEach((bar, i) => {
-      const line = Math.floor(i / perLine), col = i % perLine;
-      const first = col === 0;
-      const x = first ? 10 : 10 + (barW + 60) + (col - 1) * barW;
-      drawBar(VF, ctx, x, line * 130 + 10, first ? barW + 60 : barW, bar, first);
-    });
+    if (!sec.bars?.length) { pending.push([sec.label, sec.repeat, sec.text].filter(Boolean).join(" ")); continue; }
+    sec.bars.forEach((b, i) => bars.push({
+      text: b, label: i === 0 ? sec.label : "", note: i === 0 ? [...pending, sec.repeat ? `${sec.repeat}` : "", sec.text || ""].filter(Boolean).join("  ") : "",
+      repStart: !!sec.repeat && i === 0, repEnd: !!sec.repeat && i === sec.bars.length - 1,
+    }));
+    pending = [];
   }
-}
-
-function notationFor(songTitle) {
-  return NOTATION_INDEX[String(songTitle || "").trim().toLowerCase()] || null;
+  const width = Math.max(330, Math.min(980, el.clientWidth - 28));
+  const perLine = width >= 760 ? 4 : width >= 520 ? 3 : 2;
+  const lineH = 165, lead = 58, barW = (width - 12 - lead) / perLine;
+  const lines = Math.ceil(bars.length / perLine);
+  const box = document.createElement("div");
+  box.className = "nt-svg";
+  el.appendChild(box);
+  const renderer = new VF.Renderer(box, VF.Renderer.Backends.SVG);
+  renderer.resize(width, lines * lineH + 10);
+  const ctx = renderer.getContext();
+  bars.forEach((b, i) => {
+    const line = Math.floor(i / perLine), col = i % perLine;
+    const x = col === 0 ? 6 : 6 + lead + col * barW, w = col === 0 ? barW + lead : barW;
+    const y = line * lineH + 48;
+    ctx.save();
+    ctx.setFont("Heebo, Arial", 12, "bold");
+    if (b.label) {
+      const tw = ctx.measureText(b.label).width;
+      const lx = x + (col === 0 ? lead : 4);
+      ctx.beginPath(); ctx.rect(lx - 3, y - 40, tw + 6, 16); ctx.stroke();
+      ctx.fillText(b.label, lx, y - 28);
+    }
+    if (b.note) {
+      ctx.setFont("Georgia, Heebo, serif", 12, "italic");
+      const lx = x + (col === 0 ? lead : 4) + (b.label ? ctx.measureText(b.label).width + 16 : 0);
+      ctx.fillText(b.note, lx, y - 28);
+    }
+    ctx.restore();
+    drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? i + 1 : 0 });
+  });
+  if (pending.length) {
+    const p = document.createElement("p"); p.className = "nt-text nt-tail"; p.textContent = pending.join(" · "); el.appendChild(p);
+  }
+  const key = document.createElement("div");
+  key.className = "nt-key";
+  key.textContent = "מקרא: x מעל הקווים = היי-הט · x גבוה עם קו = מצילה · תו בקו האמצעי = סנר · תו למטה = בס · ( ) = גוסט · תו קטן לפני = פלאם · כתום = לא ודאי בכתב היד";
+  el.appendChild(key);
 }
