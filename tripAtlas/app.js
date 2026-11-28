@@ -472,6 +472,48 @@ async function renderTrip(t) {
   drawMap(t);
 }
 
+// ---------- map size: drag the handle (desktop: width, phone: height) ----------
+(function mapResizer() {
+  const handle = $("map-resize"), layout = document.querySelector(".trip-layout"), col = $("map-anchor");
+  const narrow = () => window.matchMedia("(max-width: 960px)").matches;
+  const apply = () => {
+    const w = store.get("ta-mapw", 0), h = store.get("ta-maph", 0);
+    layout.style.setProperty("--mapw", w ? `${w}px` : "");
+    col.style.setProperty("--maph", h ? `${h}px` : "");
+    if (map) map.invalidateSize();
+  };
+  apply();
+  let drag = null, raf = 0;
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    drag = { r: col.getBoundingClientRect(), lw: layout.getBoundingClientRect().width };
+    document.body.classList.add("resizing");
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (narrow()) {
+      const h = Math.round(Math.min(window.innerHeight * 0.85, Math.max(200, e.clientY - drag.r.top)));
+      col.style.setProperty("--maph", `${h}px`); drag.v = ["ta-maph", h];
+    } else {
+      const w = Math.round(Math.min(drag.lw - 360, Math.max(280, e.clientX - drag.r.left)));
+      layout.style.setProperty("--mapw", `${w}px`); drag.v = ["ta-mapw", w];
+    }
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => map && map.invalidateSize());
+  });
+  const end = () => {
+    if (!drag) return;
+    if (drag.v) store.set(drag.v[0], drag.v[1]);
+    drag = null;
+    document.body.classList.remove("resizing");
+    if (map) map.invalidateSize();
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("dblclick", () => { store.set("ta-mapw", 0); store.set("ta-maph", 0); apply(); });
+  window.addEventListener("resize", () => map && map.invalidateSize());
+})();
+
 // ---------- lightbox ----------
 let lbList = [], lbI = 0;
 function openLightbox(btn) {
