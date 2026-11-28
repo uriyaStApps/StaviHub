@@ -16,7 +16,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.65 He
     url("img/bg.jpg") center 35% / cover no-repeat; transition: opacity .4s; }
 body.on-trip .bg { opacity: .35; }
 /* background = the exact FlightsTracker hero photo, whole page */
-.bg { background: linear-gradient(180deg, rgba(8, 12, 20, .15) 0%, rgba(8, 12, 20, .35) 60%, rgba(8, 12, 20, .7) 100%), url("img/hero.jpg") center / cover no-repeat !important; }
+.bg { background: linear-gradient(180deg, rgba(8, 12, 20, .15) 0%, rgba(8, 12, 20, .35) 60%, rgba(8, 12, 20, .7) 100%), url("img/hero-bg.jpg") center / cover no-repeat !important; }
 @media (max-width: 700px) {
   .bg { background-image: linear-gradient(180deg, rgba(8, 12, 20, .1) 0%, rgba(8, 12, 20, .6) 40%, rgba(8, 12, 20, .95) 100%), url("img/bg-small.jpg"); }
 }
@@ -411,3 +411,26 @@ body.resizing #map { pointer-events: none; }
   body.resizing { cursor: row-resize; }
 }
 @media (min-width: 961px) { #map { height: calc(100vh - 88px); } }
+
+/* ---------- English (left-to-right) ---------- */
+.lang-btn { font-weight: 700; }
+[dir=ltr] .eyebrow { text-align: left; }
+[dir=ltr] .tc-flag { right: auto; left: 16px; padding: 5px 6px 5px 12px; flex-direction: row-reverse; }
+[dir=ltr] .trip-card:hover .tc-go { transform: translateX(6px); }
+[dir=ltr] .th-credit { left: auto; right: 16px; }
+[dir=ltr] .map-tools { right: auto; left: 12px; }
+[dir=ltr] .map-legend { right: auto; left: 12px; }
+[dir=ltr] .map-resize { right: auto; left: -18px; }
+@media (max-width: 960px) { [dir=ltr] .map-resize { left: 0; right: 0; } }
+[dir=ltr] .b-days::before { right: auto; left: 21px; }
+[dir=ltr] .b-diary::before { right: auto; left: 31px; }
+[dir=ltr] .pc-map { left: auto; right: 10px; }
+[dir=ltr] .hn, [dir=ltr] .t-big, [dir=ltr] .st b { text-align: left; }
+[dir=ltr] .cb-val { text-align: right; }
+[dir=ltr] .gp-cap { text-align: left; }
+[dir=ltr] .mk-label { right: auto; left: 32px; }
+[dir=ltr] .mk-base .mk-label { right: auto; left: 40px; }
+[dir=ltr] .pp .leaflet-popup-content-wrapper { direction: ltr; text-align: left; }
+[dir=ltr] .pp a.leaflet-popup-close-button { left: auto; right: 6px; }
+[dir=ltr] .rt-label { direction: ltr; }
+[dir=ltr] .lb-x { left: auto; right: 14px; }
