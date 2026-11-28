@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -18,32 +18,33 @@
   <header class="top">
     <a class="brand" href="#/"><span class="logo">🧭</span><h1>Trip<span>Atlas</span></h1></a>
     <div class="top-actions">
-      <button id="import-btn" class="btn small" type="button" hidden>⬆ העלאת טיולים</button>
+      <button id="lang-btn" class="btn small lang-btn" type="button" data-i18n="langBtn">English</button>
+      <button id="import-btn" class="btn small" type="button" hidden data-i18n="upload">⬆ העלאת טיולים</button>
       <input id="import-file" type="file" accept=".json,application/json,image/jpeg,image/png,image/webp" multiple hidden>
       <div id="who" class="who"></div>
     </div>
   </header>
 
   <main>
-    <p id="status" class="status">טוען…</p>
+    <p id="status" class="status" data-i18n="loading">טוען…</p>
 
     <section id="login" class="card login" hidden>
       <div class="logo-big">🧭</div>
       <h2>TripAtlas</h2>
-      <p>תכנון טיולים בעולם: מסלול, מפה חיה והסברים.</p>
-      <button id="google" class="btn primary" type="button">התחברות עם Google</button>
+      <p data-i18n="loginLead">תכנון טיולים בעולם: מסלול, מפה חיה והסברים.</p>
+      <button id="google" class="btn primary" type="button" data-i18n="google">התחברות עם Google</button>
       <div id="noaccess" class="notice" hidden></div>
     </section>
 
     <section id="view-list" hidden>
       <div class="intro">
         <div class="eyebrow">StaviHub · TripAtlas</div>
-        <h2>לאן נוסעים?</h2>
-        <p>כל טיול: מפה חיה, מסלולים, עלויות, מתי כדאי לנסוע וכל מה שצריך לבדוק.</p>
+        <h2 data-i18n="heroTitle">לאן נוסעים?</h2>
+        <p data-i18n="heroLead">כל טיול: מפה חיה, מסלולים, עלויות, מתי כדאי לנסוע וכל מה שצריך לבדוק.</p>
       </div>
       <div class="list-tabs" role="tablist">
-        <button class="ltab" type="button" data-ltab="planned">🧭 טיולים מתוכננים <span class="cnt" id="cnt-planned"></span></button>
-        <button class="ltab" type="button" data-ltab="past">📸 טיולים שהיו <span class="cnt" id="cnt-past"></span></button>
+        <button class="ltab" type="button" data-ltab="planned"><span data-i18n="tabPlanned">🧭 טיולים מתוכננים</span> <span class="cnt" id="cnt-planned"></span></button>
+        <button class="ltab" type="button" data-ltab="past"><span data-i18n="tabPast">📸 טיולים שהיו</span> <span class="cnt" id="cnt-past"></span></button>
       </div>
       <div id="trips" class="trips"></div>
     </section>
@@ -56,12 +57,12 @@
           <div class="map-wrap">
             <div id="map"></div>
             <div class="map-tools">
-              <button id="map-all" class="btn small" type="button">⤢ כל הטיול</button>
+              <button id="map-all" class="btn small" type="button" data-i18n="wholeTrip">⤢ כל הטיול</button>
               <button id="map-layer" class="btn small" type="button">🛰 לוויין</button>
             </div>
             <div id="map-legend" class="map-legend"></div>
           </div>
-          <div class="map-resize" id="map-resize" title="גרירה משנה את גודל המפה"><span></span></div>
+          <div class="map-resize" id="map-resize" data-i18n-title="resize" title="גרירה משנה את גודל המפה"><span></span></div>
         </div>
         <div id="trip-body" class="trip-body"></div>
       </div>
@@ -80,6 +81,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

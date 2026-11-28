@@ -26,11 +26,72 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const DAY_COLORS = ["#ff9a4d", "#4fa3ff", "#5fd39a", "#ff6f91", "#b48cff", "#ffd166", "#3fd0d4", "#ff7b54", "#a3d65c", "#f28fd0", "#8fa8ff", "#ffb347"];
 const dayColor = (i) => DAY_COLORS[i % DAY_COLORS.length];
 const KIND = {
-  base: { e: "🏠", label: "בסיס / לינה" }, airport: { e: "✈️", label: "שדה תעופה" }, hike: { e: "🥾", label: "מסלול" },
-  sight: { e: "📍", label: "אתר" }, town: { e: "🏘️", label: "עיירה" }, ferry: { e: "⛴️", label: "מעבורת" },
+  base: { e: "🏠", get label() { return tr("k_base"); } }, airport: { e: "✈️", get label() { return tr("k_airport"); } }, hike: { e: "🥾", get label() { return tr("k_hike"); } },
+  sight: { e: "📍", get label() { return tr("k_sight"); } }, town: { e: "🏘️", get label() { return tr("k_town"); } }, ferry: { e: "⛴️", get label() { return tr("k_ferry"); } },
 };
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local");
 let user = null;
+
+// ---------- language (he / en) ----------
+let lang = store0("ta-lang", "he");
+function store0(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+const UI = {
+  he: {
+    k_base: "בסיס / לינה", k_airport: "שדה תעופה", k_hike: "מסלול", k_sight: "אתר", k_town: "עיירה", k_ferry: "מעבורת",
+    notFound: "הטיול לא נמצא.", emptyPast: "עדיין אין כאן טיולים שהיו 📸", emptyPlanned: "עדיין אין כאן טיולים מתוכננים ✈️",
+    goPast: "ליומן הטיול ←", goPlanned: "לתוכנית המלאה ←", sat: "🛰 לוויין", mapBtn: "🗺 מפה", offRoute: " · לא במסלול",
+    nav: "🧭 ניווט", lgBase: "בסיס", lgHike: "מסלול", best: "הכי מומלץ", ok: "אפשרי", bad: "פחות מתאים", hrs: "שע'", km: 'ק"מ',
+    lowEst: "הערכה נמוכה", rangeEst: "טווח עד ההערכה הגבוהה", recommended: "מומלץ", showOnMap: "הצג במפה", onMap: "🗺 במפה",
+    waypoints: "נקודות בדרך", day: "יום", sources: "מקורות", loadingPhotos: "טוען תמונות…", allTrips: "→ כל הטיולים",
+    creditsPast: "📷 התמונות שלנו · מפה: Esri, OpenStreetMap · מסלולים: OSRM",
+    creditsWiki: '📷 התמונות מ-<a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (CC BY-SA) · מפה: Esri, OpenStreetMap · מסלולים: OSRM',
+    uploading: "מעלה תמונות…", saved: (a, b, f) => `✓ נשמרו ${a} טיולים ו-${b} תמונות${f ? ` · ${f} נכשלו` : ""}`,
+    loginFail: "הכניסה נכשלה: ", notAllowed: (e) => `מחובר בתור <b dir="ltr">${e}</b>, אבל הכתובת הזו לא ברשימת המורשים.<br><button class="link-btn" id="logout">התחברות עם חשבון אחר</button>`,
+    logout: "התנתקות", noTable: "טבלת הטיולים עוד לא קיימת: צריך להריץ את tripAtlas/supabase_trips.sql ב-Supabase.", loadErr: "שגיאה בטעינת הנתונים: ",
+    arrow: "←", prev: "›", next: "‹",
+    // static page text (data-i18n)
+    upload: "⬆ העלאת טיולים", loading: "טוען…", loginLead: "תכנון טיולים בעולם: מסלול, מפה חיה והסברים.", google: "התחברות עם Google",
+    heroTitle: "לאן נוסעים?", heroLead: "כל טיול: מפה חיה, מסלולים, עלויות, מתי כדאי לנסוע וכל מה שצריך לבדוק.",
+    tabPlanned: "🧭 טיולים מתוכננים", tabPast: "📸 טיולים שהיו", wholeTrip: "⤢ כל הטיול", resize: "גרירה משנה את גודל המפה",
+    langBtn: "English",
+  },
+  en: {
+    k_base: "Base / stay", k_airport: "Airport", k_hike: "Hike", k_sight: "Sight", k_town: "Town", k_ferry: "Ferry",
+    notFound: "Trip not found.", emptyPast: "No past trips here yet 📸", emptyPlanned: "No planned trips here yet ✈️",
+    goPast: "Open the trip journal →", goPlanned: "Open the full plan →", sat: "🛰 Satellite", mapBtn: "🗺 Map", offRoute: " · not on the route",
+    nav: "🧭 Directions", lgBase: "Base", lgHike: "Hike", best: "Best", ok: "Possible", bad: "Less suitable", hrs: "h", km: "km",
+    lowEst: "Low estimate", rangeEst: "Range up to the high estimate", recommended: "Recommended", showOnMap: "Show on map", onMap: "🗺 On map",
+    waypoints: "Points along the way", day: "Day", sources: "sources", loadingPhotos: "Loading photos…", allTrips: "← All trips",
+    creditsPast: "📷 Our photos · Map: Esri, OpenStreetMap · Routes: OSRM",
+    creditsWiki: '📷 Photos from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (CC BY-SA) · Map: Esri, OpenStreetMap · Routes: OSRM',
+    uploading: "Uploading photos…", saved: (a, b, f) => `✓ Saved ${a} trips and ${b} photos${f ? ` · ${f} failed` : ""}`,
+    loginFail: "Sign-in failed: ", notAllowed: (e) => `Signed in as <b>${e}</b>, but this address is not on the allowed list.<br><button class="link-btn" id="logout">Sign in with another account</button>`,
+    logout: "Sign out", noTable: "The trips table does not exist yet: run tripAtlas/supabase_trips.sql in Supabase.", loadErr: "Error loading data: ",
+    arrow: "→", prev: "‹", next: "›",
+    upload: "⬆ Upload trips", loading: "Loading…", loginLead: "Trip planning around the world: routes, a live map and notes.", google: "Sign in with Google",
+    heroTitle: "Where to next?", heroLead: "Every trip: a live map, routes, costs, when to go and everything to check.",
+    tabPlanned: "🧭 Planned trips", tabPast: "📸 Past trips", wholeTrip: "⤢ Whole trip", resize: "Drag to resize the map",
+    langBtn: "עברית",
+  },
+};
+const tr = (k) => UI[lang][k] ?? UI.he[k] ?? k;
+// the trip as shown in the current language (English text lives in data.en, same structure)
+const view = (t) => (lang === "en" && t && t.en ? { ...t.en, slug: t.slug, status: t.status, en: t.en } : t);
+function applyLang() {
+  const root = document.documentElement;
+  root.lang = lang; root.dir = lang === "en" ? "ltr" : "rtl";
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = tr(el.dataset.i18nTitle); });
+  document.querySelector(".lb-prev").textContent = tr("prev"); document.querySelector(".lb-next").textContent = tr("next");
+  $("map-layer").textContent = typeof baseName !== "undefined" && baseName === "sat" ? tr("mapBtn") : tr("sat");
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#lang-btn")) return;
+  lang = lang === "he" ? "en" : "he";
+  try { localStorage.setItem("ta-lang", JSON.stringify(lang)); } catch {}
+  applyLang();
+  if (trips.length) route();
+});
 let trips = [];
 let trip = null; // currently shown
 
@@ -114,8 +175,8 @@ function route() {
   document.body.classList.toggle("on-trip", !!m);
   $("status").textContent = "";
   if (m) {
-    const t = trips.find((x) => x.slug === m[1]);
-    if (!t) { $("view-trip").hidden = true; $("status").textContent = "הטיול לא נמצא."; return; }
+    const t = view(trips.find((x) => x.slug === m[1]));
+    if (!t) { $("view-trip").hidden = true; $("status").textContent = tr("notFound"); return; }
     renderTrip(t);
   } else {
     trip = null;
@@ -131,14 +192,15 @@ window.addEventListener("hashchange", route);
 const isPast = (t) => t.status === "past";
 function renderList() {
   const tab = store.get("ta-tab", "planned");
-  const planned = trips.filter((t) => !isPast(t)).sort((a, z) => String(a.start).localeCompare(String(z.start)));
-  const past = trips.filter(isPast).sort((a, z) => String(z.start).localeCompare(String(a.start)));
+  const all = trips.map(view);
+  const planned = all.filter((t) => !isPast(t)).sort((a, z) => String(a.start).localeCompare(String(z.start)));
+  const past = all.filter(isPast).sort((a, z) => String(z.start).localeCompare(String(a.start)));
   $("cnt-planned").textContent = planned.length;
   $("cnt-past").textContent = past.length;
   document.querySelectorAll(".ltab").forEach((b) => b.classList.toggle("active", b.dataset.ltab === tab));
   const list = tab === "past" ? past : planned;
   if (!list.length) {
-    $("trips").innerHTML = `<div class="card empty" style="grid-column:1/-1">${tab === "past" ? "עדיין אין כאן טיולים שהיו 📸" : "עדיין אין כאן טיולים מתוכננים ✈️"}</div>`;
+    $("trips").innerHTML = `<div class="card empty" style="grid-column:1/-1">${tab === "past" ? tr("emptyPast") : tr("emptyPlanned")}</div>`;
     return;
   }
   $("trips").innerHTML = list.map((t) => `
@@ -151,7 +213,7 @@ function renderList() {
         <h3>${esc(t.title)}</h3>
         <p>${esc(t.subtitle || "")}</p>
         <div class="tc-stats">${(t.stats || []).slice(0, 2).map((x) => `<span><b dir="auto">${esc(x.value)}</b> ${esc(x.label)}</span>`).join("")}</div>
-        <span class="tc-go">${isPast(t) ? "ליומן הטיול ←" : "לתוכנית המלאה ←"}</span>
+        <span class="tc-go">${isPast(t) ? tr("goPast") : tr("goPlanned")}</span>
       </div>
     </a>`).join("");
   // covers of past trips are private photos: sign them, then fill them in
@@ -191,7 +253,7 @@ function ensureMap() {
     map.removeLayer(layers[baseName]);
     baseName = baseName === "map" ? "sat" : "map";
     layers[baseName].addTo(map);
-    $("map-layer").textContent = baseName === "map" ? "🛰 לוויין" : "🗺 מפה";
+    $("map-layer").textContent = baseName === "map" ? tr("sat") : tr("mapBtn");
   };
 }
 function markerIcon(p) {
@@ -204,9 +266,9 @@ function popupHtml(id) {
   const p = trip.places[id];
   const nav = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   return `${p.img ? `<div class="pp-img" style="background-image:url('${esc(p.img)}')"></div>` : ""}
-    <div class="pp-body"><div class="pp-kind">${KIND[p.kind]?.e || ""} ${KIND[p.kind]?.label || ""}${p.off ? " · לא במסלול" : ""}</div>
+    <div class="pp-body"><div class="pp-kind">${KIND[p.kind]?.e || ""} ${KIND[p.kind]?.label || ""}${p.off ? tr("offRoute") : ""}</div>
     <b>${esc(p.name)}</b>
-    <div class="pp-links"><a href="${nav}" target="_blank" rel="noopener">🧭 ניווט</a>
+    <div class="pp-links"><a href="${nav}" target="_blank" rel="noopener">${tr("nav")}</a>
     <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 Google Maps</a></div></div>`;
 }
 
@@ -270,7 +332,7 @@ function drawMap(t) {
     markers[id] = m;
   });
   $("map-legend").innerHTML = (t.legend || []).map((l) => `<span class="lg lg-${esc(l.kind)}" style="--acc:${esc(acc)}"><i></i>${esc(l.label)}</span>`).join("")
-    + `<span class="lg"><b>🏠</b>בסיס</span><span class="lg"><b>🥾</b>מסלול</span>`;
+    + `<span class="lg"><b>🏠</b>${tr("lgBase")}</span><span class="lg"><b>🥾</b>${tr("lgHike")}</span>`;
   setTimeout(() => { map.invalidateSize(); fitAll(); }, 60);
   $("map-all").onclick = () => { clearDay(); fitAll(); };
 }
@@ -316,7 +378,7 @@ function gallery(list) {
 }
 
 // ---------- blocks ----------
-const TONE = { best: ["✓", "הכי מומלץ"], ok: ["~", "אפשרי"], bad: ["✕", "פחות מתאים"] };
+const TONE = { get best() { return ["✓", tr("best")]; }, get ok() { return ["~", tr("ok")]; }, get bad() { return ["✕", tr("bad")]; } };
 const BLOCKS = {
   p: (b) => `<div class="b-p">${paras(b.text)}</div>`,
   h: (b) => `<h4 class="b-h">${md(b.text)}</h4>`,
@@ -334,9 +396,9 @@ const BLOCKS = {
     const max = Math.max(...b.rows.map((r) => { const [h, m] = r.time.split(":").map(Number); return h * 60 + m; }));
     return `<div class="b-drives">${b.rows.map((r) => {
       const [h, m] = r.time.split(":").map(Number);
-      return `<div class="drv"><div class="drv-route">${placeChip(r.from)}<span class="arr">←</span>${placeChip(r.to)}</div>
+      return `<div class="drv"><div class="drv-route">${placeChip(r.from)}<span class="arr">${tr("arrow")}</span>${placeChip(r.to)}</div>
         <div class="drv-bar"><i style="width:${((h * 60 + m) / max) * 100}%"></i></div>
-        <div class="drv-num"><b>${esc(r.time)}</b> שע' · ${esc(r.km)} ק"מ</div></div>`;
+        <div class="drv-num"><b>${esc(r.time)}</b> ${tr("hrs")} · ${esc(r.km)} ${tr("km")}</div></div>`;
     }).join("")}</div>`;
   },
   costbars: (b) => {
@@ -347,33 +409,33 @@ const BLOCKS = {
       const val = r.min === r.max ? nf(r.min) : `${nf(r.min)}–${nf(r.max)}`;
       return `<div class="cb" role="listitem" data-tip="${esc(r.label)}: ${b.unit || ""}${val}">
         <div class="cb-label">${esc(r.label)}</div>
-        <div class="cb-track"><i class="cb-min" style="width:${(r.min / max) * 100}%"></i>${r.max > r.min ? `<i class="cb-range" style="right:${(r.min / max) * 100}%;width:${((r.max - r.min) / max) * 100}%"></i>` : ""}</div>
+        <div class="cb-track"><i class="cb-min" style="inset-inline-start:0;width:${(r.min / max) * 100}%"></i>${r.max > r.min ? `<i class="cb-range" style="inset-inline-start:${(r.min / max) * 100}%;width:${((r.max - r.min) / max) * 100}%"></i>` : ""}</div>
         <div class="cb-val">${b.unit || ""}${val}</div></div>`;
-    }).join("")}${ranges ? `<div class="cb-key"><span><i class="k-min"></i>הערכה נמוכה</span><span><i class="k-range"></i>טווח עד ההערכה הגבוהה</span></div>` : ""}</div>`;
+    }).join("")}${ranges ? `<div class="cb-key"><span><i class="k-min"></i>${tr("lowEst")}</span><span><i class="k-range"></i>${tr("rangeEst")}</span></div>` : ""}</div>`;
   },
   matrix: (b) => `<div class="b-matrix">${b.title ? `<div class="mx-title">${esc(b.title)}</div>` : ""}
     <div class="mx-grid" style="grid-template-columns:auto repeat(${b.cols.length},1fr)"><span></span>${b.cols.map((c) => `<span class="mx-col">${esc(c)}</span>`).join("")}
-    ${b.rows.map((r) => `<span class="mx-row">${esc(r.label)}</span>${r.cells.map((c, i) => `<span class="mx-cell${r.best === i ? " best" : ""}">${r.best === i ? '<em>מומלץ</em>' : ""}₪${esc(c)}</span>`).join("")}`).join("")}</div></div>`,
+    ${b.rows.map((r) => `<span class="mx-row">${esc(r.label)}</span>${r.cells.map((c, i) => `<span class="mx-cell${r.best === i ? " best" : ""}">${r.best === i ? `<em>${tr("recommended")}</em>` : ""}₪${esc(c)}</span>`).join("")}`).join("")}</div></div>`,
   months: (b) => `<div class="b-months">${b.items.map((x) => `<div class="mo mo-${esc(x.tone)}"><div class="mo-head"><span class="mo-badge">${TONE[x.tone]?.[0] || ""} ${TONE[x.tone]?.[1] || ""}</span><b>${esc(x.label)}</b></div><p>${md(x.text)}</p></div>`).join("")}</div>`,
   tiles: (b) => `${b.title ? `<h4 class="b-h">${esc(b.title)}</h4>` : ""}<div class="b-tiles">${b.items.map((x) => `<div class="tile"><div class="t-top"><span class="t-ic">${esc(x.icon || "")}</span><div><div class="t-big" dir="auto">${esc(x.big)}</div>${x.label ? `<div class="t-lbl">${esc(x.label)}</div>` : ""}</div></div><p>${md(x.text)}</p></div>`).join("")}</div>`,
   cards: (b) => `<div class="b-cards">${b.items.map((c) => {
     const p = trip.places[c.place] || {};
     return `<article class="pcard${p.off ? " off" : ""}">
-      <button type="button" class="pc-img" data-place="${esc(c.place)}" style="${p.img ? `background-image:url('${esc(p.img)}')` : ""}" aria-label="הצג במפה">
-        ${p.img ? "" : `<span class="pc-noimg">${KIND[p.kind]?.e || "🥾"}</span>`}<span class="pc-map">🗺 במפה</span>
+      <button type="button" class="pc-img" data-place="${esc(c.place)}" style="${p.img ? `background-image:url('${esc(p.img)}')` : ""}" aria-label="${tr("showOnMap")}">
+        ${p.img ? "" : `<span class="pc-noimg">${KIND[p.kind]?.e || "🥾"}</span>`}<span class="pc-map">${tr("onMap")}</span>
         <h5>${esc(c.title)}</h5></button>
       <div class="pc-body">
         ${(c.badges || []).length ? `<div class="pc-badges">${c.badges.map((x) => `<span class="bdg bdg-${esc(x.tone || "info")}">${{ good: "✓", warn: "⚠", mid: "◐", info: "⏱" }[x.tone || "info"]} ${esc(x.t)}</span>`).join("")}</div>` : ""}
         ${(c.meta || []).length ? `<div class="pc-meta">${c.meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>` : ""}
         ${paras(c.text)}
         ${(c.options || []).map((o) => `<div class="opt"><div class="opt-t">${esc(o.title)}</div>${(o.meta || []).length ? `<div class="pc-meta">${o.meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>` : ""}${paras(o.text)}</div>`).join("")}
-        ${(c.points || []).length ? `<div class="pc-points"><div class="opt-t">${esc(c.pointsTitle || "נקודות בדרך")}</div><ol>${c.points.map((x) => `<li>${md(x)}</li>`).join("")}</ol></div>` : ""}
+        ${(c.points || []).length ? `<div class="pc-points"><div class="opt-t">${esc(c.pointsTitle || tr("waypoints"))}</div><ol>${c.points.map((x) => `<li>${md(x)}</li>`).join("")}</ol></div>` : ""}
         ${c.note ? `<p class="b-note">ℹ️ ${md(c.note)}</p>` : ""}
       </div></article>`;
   }).join("")}</div>`,
   days: (b) => `<ol class="b-days">${b.items.map((d, i) => `
     <li class="day" data-day="${i}" style="--day:${dayColor(i)}">
-      <button type="button" class="day-num" data-showday="${i}"><small>יום</small>${i + 1}</button>
+      <button type="button" class="day-num" data-showday="${i}"><small>${tr("day")}</small>${i + 1}</button>
       <div class="day-card" data-showday="${i}">
         <div class="day-title">${esc(d.title)}</div>
         ${d.text ? `<p>${md(d.text)}</p>` : ""}
@@ -393,7 +455,7 @@ const BLOCKS = {
       ${gallery(d.photos)}
     </li>`).join("")}</ol>`,
   photos: (b) => gallery(b.items),
-  sources: (b) => `<details class="b-details"><summary>${b.items.length} מקורות</summary><ul class="b-sources">${b.items.map(([t, u]) => {
+  sources: (b) => `<details class="b-details"><summary>${b.items.length} ${tr("sources")}</summary><ul class="b-sources">${b.items.map(([t, u]) => {
     let host = ""; try { host = new URL(u).hostname; } catch {}
     return `<li><a href="${esc(u)}" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=${esc(host)}&sz=32" alt="" loading="lazy">${esc(t)}</a></li>`;
   }).join("")}</ul></details>`,
@@ -403,7 +465,7 @@ const BLOCKS = {
 async function renderTrip(t) {
   trip = t;
   if (isPast(t) && !LOCAL) {
-    $("status").textContent = "טוען תמונות…";
+    $("status").textContent = tr("loadingPhotos");
     await signPhotos(t, tripPhotos(t));
     $("status").textContent = "";
   }
@@ -414,7 +476,7 @@ async function renderTrip(t) {
     <div class="th-img" style="background-image:url('${esc(photoUrl(t, t.cover) || "img/bg.jpg")}')"></div>
     <div class="th-shade"></div>
     <div class="th-content">
-      <a class="back" href="#/">→ כל הטיולים</a>
+      <a class="back" href="#/">${tr("allTrips")}</a>
       <div class="th-flag">${flagImg(t, "th-flag-img")}<span>${esc(t.countryName || "")}</span>${t.when ? `<span class="th-when">${esc(t.when)}</span>` : ""}</div>
       <h2>${esc(t.title)}</h2>
       ${t.subtitle ? `<div class="th-sub">${esc(t.subtitle)}</div>` : ""}
@@ -424,14 +486,13 @@ async function renderTrip(t) {
     ${t.coverCredit ? `<div class="th-credit">📷 ${esc(t.coverCredit)}</div>` : ""}`;
 
   const sections = t.sections || [];
-  $("trip-nav").innerHTML = `<a href="#map-anchor" class="nav-map">🗺 מפה</a>` + sections.map((s) => `<a href="#sec-${esc(s.id)}">${esc(s.icon || "")} ${esc(s.title)}</a>`).join("");
+  $("trip-nav").innerHTML = `<a href="#map-anchor" class="nav-map">${tr("mapBtn")}</a>` + sections.map((s) => `<a href="#sec-${esc(s.id)}">${esc(s.icon || "")} ${esc(s.title)}</a>`).join("");
   $("trip-body").innerHTML = sections.map((s) => `
     <section class="sec" id="sec-${esc(s.id)}">
       <h3 class="sec-title"><span class="sec-ic">${esc(s.icon || "")}</span>${esc(s.title)}</h3>
       ${s.blocks.map((b) => { try { return (BLOCKS[b.type] || (() => ""))(b); } catch (e) { console.error(b, e); return ""; } }).join("")}
     </section>`).join("")
-    + (isPast(t) ? `<p class="credits">📷 התמונות שלנו · מפה: Esri, OpenStreetMap · מסלולים: OSRM</p>`
-      : `<p class="credits">📷 התמונות מ-<a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (CC BY-SA) · מפה: Esri, OpenStreetMap · מסלולים: OSRM</p>`);
+    + `<p class="credits">${isPast(t) ? tr("creditsPast") : tr("creditsWiki")}</p>`;
 
   // interactions
   const dayItems = sections.flatMap((s) => s.blocks.filter((b) => b.type === "days" || b.type === "diary").flatMap((b) => b.items));
@@ -496,7 +557,8 @@ async function renderTrip(t) {
       const h = Math.round(Math.min(window.innerHeight * 0.85, Math.max(200, e.clientY - drag.r.top)));
       col.style.setProperty("--maph", `${h}px`); drag.v = ["ta-maph", h];
     } else {
-      const w = Math.round(Math.min(drag.lw - 360, Math.max(280, e.clientX - drag.r.left)));
+      const raw = lang === "en" ? drag.r.right - e.clientX : e.clientX - drag.r.left;
+      const w = Math.round(Math.min(drag.lw - 360, Math.max(280, raw)));
       layout.style.setProperty("--mapw", `${w}px`); drag.v = ["ta-mapw", w];
     }
     cancelAnimationFrame(raf); raf = requestAnimationFrame(() => map && map.invalidateSize());
@@ -526,7 +588,13 @@ function openLightbox(btn) {
 function showLb() {
   const b = lbList[lbI];
   if (!b) return;
-  $("lb-img").src = b.dataset.photo;
+  const img = $("lb-img");
+  img.style.maxWidth = ""; img.style.maxHeight = "";
+  img.onload = () => { // never blow a photo up past ~1.25x its real size: small photos stay sharp instead of blurry
+    img.style.maxWidth = `min(100%, ${Math.round(img.naturalWidth * 1.25)}px)`;
+    img.style.maxHeight = `min(calc(100vh - 90px), ${Math.round(img.naturalHeight * 1.25)}px)`;
+  };
+  img.src = b.dataset.photo;
   $("lb-cap").textContent = b.dataset.cap || "";
   $("lb-count").textContent = `${lbI + 1} / ${lbList.length}`;
 }
@@ -540,15 +608,16 @@ $("lb").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if ($("lb").hidden) return;
   if (e.key === "Escape") closeLb();
-  if (e.key === "ArrowLeft") lbStep(1); // RTL: left = next
-  if (e.key === "ArrowRight") lbStep(-1);
+  const rtl = lang !== "en";
+  if (e.key === "ArrowLeft") lbStep(rtl ? 1 : -1);
+  if (e.key === "ArrowRight") lbStep(rtl ? -1 : 1);
 });
 let touchX = null;
 $("lb").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
 $("lb").addEventListener("touchend", (e) => {
   if (touchX === null) return;
   const dx = e.changedTouches[0].clientX - touchX; touchX = null;
-  if (Math.abs(dx) > 50) lbStep(dx > 0 ? 1 : -1);
+  if (Math.abs(dx) > 50) lbStep((dx > 0) === (lang !== "en") ? 1 : -1);
 });
 
 // ---------- upload: trip .json files + photos named <slug>__<file>.jpg, all in one go ----------
@@ -566,7 +635,7 @@ $("import-file").onchange = async (e) => {
       if (!m) { failed++; continue; }
       const { error } = await sb.storage.from(BUCKET).upload(`trip/${m[1]}/${m[2]}`, f, { upsert: true, contentType: f.type || "image/jpeg" });
       if (error) { failed++; console.error(f.name, error); } else done++;
-      toast(`מעלה תמונות… ${done + failed} / ${imgs.length}`, 60000);
+      toast(`${tr("uploading")} ${done + failed} / ${imgs.length}`, 60000);
     }
   };
   if (imgs.length) await Promise.all([1, 2, 3, 4].map(worker));
@@ -574,7 +643,7 @@ $("import-file").onchange = async (e) => {
   for (const f of jsons) {
     try {
       const data = JSON.parse(await f.text());
-      if (!data.slug || !data.title || !data.places || !Array.isArray(data.sections)) throw new Error("חסרים slug / title / places / sections");
+      if (!data.slug || !data.title || !data.places || !Array.isArray(data.sections)) throw new Error("missing slug / title / places / sections");
       const { error } = await sb.from("trip_trips").upsert({ slug: data.slug, title: data.title, data });
       if (error) throw error;
       saved++;
@@ -583,7 +652,7 @@ $("import-file").onchange = async (e) => {
       console.error(f.name, err);
     }
   }
-  toast(`✓ נשמרו ${saved} טיולים ו-${done} תמונות${failed ? ` · ${failed} נכשלו` : ""}`, 8000);
+  toast(tr("saved")(saved, done, failed), 8000);
   await loadTrips();
   route();
 };
@@ -622,16 +691,17 @@ function showLogin(html) {
 }
 
 async function start() {
+  applyLang();
   if (LOCAL) { await loadTrips(); route(); return; }
   const authErr = await consumeAuthRedirect();
   const { data: { session } } = await sb.auth.getSession();
   user = session?.user || null;
-  if (!user) { showLogin(); if (authErr) { $("noaccess").hidden = false; $("noaccess").textContent = `הכניסה נכשלה: ${authErr}`; } return; }
+  if (!user) { showLogin(); if (authErr) { $("noaccess").hidden = false; $("noaccess").textContent = tr("loginFail") + authErr; } return; }
   const { data: me, error: meErr } = await sb.from("allowed_users").select("email").ilike("email", user.email).maybeSingle();
   if (meErr || !me) {
-    return showLogin(`מחובר בתור <b dir="ltr">${esc(user.email)}</b>, אבל הכתובת הזו לא ברשימת המורשים.<br><button class="link-btn" id="logout">התחברות עם חשבון אחר</button>`);
+    return showLogin(tr("notAllowed")(esc(user.email)));
   }
-  $("who").innerHTML = `${esc(user.user_metadata?.full_name || user.email)} · <button class="link-btn" id="logout">התנתקות</button>`;
+  $("who").innerHTML = `${esc(user.user_metadata?.full_name || user.email)} · <button class="link-btn" id="logout">${tr("logout")}</button>`;
   $("import-btn").hidden = false;
   try {
     await loadTrips();
@@ -641,8 +711,8 @@ async function start() {
     console.error(err);
     const setup = ["PGRST205", "42P01"].includes(err?.code);
     $("status").textContent = setup
-      ? "טבלת הטיולים עוד לא קיימת: צריך להריץ את tripAtlas/supabase_trips.sql ב-Supabase."
-      : `שגיאה בטעינת הנתונים: ${[err?.code, err?.message].filter(Boolean).join(" · ") || err}`;
+      ? tr("noTable")
+      : `${tr("loadErr")}${[err?.code, err?.message].filter(Boolean).join(" · ") || err}`;
   }
 }
 start();
