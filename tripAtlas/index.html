@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -18,8 +18,8 @@
   <header class="top">
     <a class="brand" href="#/"><span class="logo">🧭</span><h1>Trip<span>Atlas</span></h1></a>
     <div class="top-actions">
-      <button id="import-btn" class="btn small" type="button" hidden>⬆ ייבוא טיול</button>
-      <input id="import-file" type="file" accept=".json,application/json" multiple hidden>
+      <button id="import-btn" class="btn small" type="button" hidden>⬆ העלאת טיולים</button>
+      <input id="import-file" type="file" accept=".json,application/json,image/jpeg,image/png,image/webp" multiple hidden>
       <div id="who" class="who"></div>
     </div>
   </header>
@@ -40,6 +40,10 @@
         <div class="eyebrow">StaviHub · TripAtlas</div>
         <h2>לאן נוסעים?</h2>
         <p>כל טיול: מפה חיה, מסלולים, עלויות, מתי כדאי לנסוע וכל מה שצריך לבדוק.</p>
+      </div>
+      <div class="list-tabs" role="tablist">
+        <button class="ltab" type="button" data-ltab="planned">🧭 טיולים מתוכננים <span class="cnt" id="cnt-planned"></span></button>
+        <button class="ltab" type="button" data-ltab="past">📸 טיולים שהיו <span class="cnt" id="cnt-past"></span></button>
       </div>
       <div id="trips" class="trips"></div>
     </section>
@@ -63,11 +67,18 @@
     </section>
   </main>
 
+  <div id="lb" class="lb" hidden>
+    <button class="lb-x" type="button" aria-label="סגירה">✕</button>
+    <button class="lb-prev" type="button" aria-label="הקודמת">›</button>
+    <div class="lb-stage"><img id="lb-img" alt=""></div>
+    <button class="lb-next" type="button" aria-label="הבאה">‹</button>
+    <div class="lb-foot"><span id="lb-cap"></span><span id="lb-count"></span></div>
+  </div>
   <div id="tip" class="hover-tip" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
