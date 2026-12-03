@@ -10,12 +10,12 @@ const RUDIMENTS = [
 const SAVE_KEY = "drum_rudiments";
 const home = { saved: {}, bpm: {}, playing: null, ctx: null, timer: null, nextTime: 0, step: 0, noteEls: {}, taps: [] };
 
-// ---------- persistence ----------
-function loadSaved() {
+// ---------- persistence: table stavihub.drum_practice (one row per exercise), localStorage as fallback ----------
+async function loadSaved() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"); } catch (e) {}
-  const meta = (typeof user !== "undefined" && user?.user_metadata?.[SAVE_KEY]) || {};
-  for (const k of Object.keys(meta)) if (!s[k] || (meta[k].at || "") > (s[k].at || "")) s[k] = meta[k];
+  const { data, error } = await sb.from("drum_practice").select("*");
+  if (!error) for (const r of data) s[r.id] = { bpm: r.bpm, best: r.best || r.bpm, count: r.count, at: r.saved_at };
   home.saved = s;
   for (const r of RUDIMENTS) home.bpm[r.id] = s[r.id]?.bpm || r.bpm;
 }
@@ -26,10 +26,10 @@ async function saveRudiment(id) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(home.saved)); } catch (e) {}
   const btn = document.querySelector(`[data-rsave="${id}"]`);
   btn.classList.add("saving");
-  const { data, error } = await sb.auth.updateUser({ data: { [SAVE_KEY]: home.saved } });
+  const { error } = await sb.from("drum_practice").upsert({ id, bpm, best: rec.best, count: rec.count, saved_at: rec.at });
   btn.classList.remove("saving");
-  if (error) { toast("נשמר במכשיר הזה בלבד (השמירה בחשבון נכשלה)", 5000); }
-  else { if (data?.user) user = data.user; btn.classList.add("saved"); setTimeout(() => btn.classList.remove("saved"), 1400); toast(`נשמר ✓ ${RUDIMENTS.find((r) => r.id === id).name}: ${bpm} BPM`); }
+  if (error) { console.error(error); toast("נשמר במכשיר הזה בלבד (השמירה באתר נכשלה)", 5000); }
+  else { btn.classList.add("saved"); setTimeout(() => btn.classList.remove("saved"), 1400); toast(`נשמר ✓ ${RUDIMENTS.find((r) => r.id === id).name}: ${bpm} BPM`); }
   renderSavedLine(id);
 }
 function renderSavedLine(id) {
@@ -45,18 +45,19 @@ function renderHome() {
   const v = $("view-home");
   if (v.dataset.built) { RUDIMENTS.forEach((r) => renderSavedLine(r.id)); return; }
   v.dataset.built = "1";
-  const first = (user?.user_metadata?.full_name || "").split(" ")[0];
   v.innerHTML = `
     <section class="hero">
       <div class="hero-glow"></div>
       <div class="hero-text">
         <div class="hero-kicker">חימום יומי · Rudiments</div>
-        <h2>${first ? `יאללה ${esc(first)}, ` : ""}מקלות ביד 🥁</h2>
+        <h2>יאללה, מקלות ביד 🥁</h2>
         <p>ארבעה תרגילי יסוד. לכל אחד מטרונום משלו: מתחילים לאט, מעלים קצב, ושומרים את הקצב שהגעתם אליו.</p>
       </div>
       <div class="hero-stats" id="hero-stats"></div>
     </section>
+    ${guideHtml()}
     <div class="rgrid">${RUDIMENTS.map((r, i) => rudimentCard(r, i)).join("")}</div>`;
+  drawGuide();
   RUDIMENTS.forEach((r) => { drawRudiment(r); renderSavedLine(r.id); });
   renderHeroStats();
 }
@@ -126,6 +127,7 @@ function drawRudiment(r) {
   box.querySelector("svg").setAttribute("viewBox", `0 0 ${W} 118`);
   box.querySelector("svg").removeAttribute("width");
   box.querySelector("svg").removeAttribute("height");
+  box.querySelector("svg").removeAttribute("style");
 }
 
 // ---------- metronome ----------
@@ -218,3 +220,94 @@ document.addEventListener("input", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && home.playing && !/input|textarea|select/i.test(e.target.tagName)) { e.preventDefault(); stopMetro(); }
 });
+
+// ---------- Drum notation guide (standard drum-set key), shown on the home screen ----------
+const GUIDE_KIT = [
+  { key: "a/5/x2", he: "קראש", en: "Crash" },
+  { key: "g/5/x2", he: "היי-הט סגור", en: "Hi-Hat" },
+  { key: "g/5/x2", he: "היי-הט פתוח", en: "Open Hi-Hat", open: true },
+  { key: "g/5/cx", he: "היי-הט פתוח", en: "(alt.)" },
+  { key: "f/5/x2", he: "רייד", en: "Ride" },
+  { key: "f/5/d2", he: "פעמון רייד", en: "Ride Bell" },
+  { key: "e/5", he: "טום גבוה", en: "High Tom" },
+  { key: "d/5", he: "טום אמצעי", en: "Mid Tom" },
+  { key: "c/5", he: "סנר", en: "Snare" },
+  { key: "c/5/cx", he: "קרוס-סטיק", en: "Cross Stick" },
+  { key: "a/4", he: "טום רצפה", en: "Floor Tom" },
+  { key: "f/4", he: "בס", en: "Bass Drum", down: true },
+  { key: "d/4/x2", he: "היי-הט ברגל", en: "Hi-Hat Pedal", down: true },
+];
+const GUIDE_MORE = [
+  { key: "c/5", he: "גוסט", en: "Ghost", ghost: true },
+  { key: "c/5", he: "אקסנט", en: "Accent", accent: true },
+  { key: "c/5", he: "פלאם", en: "Flam", flam: true },
+  { key: "c/5/x2", he: "רימשוט", en: "Rimshot" },
+  { key: "a/5/x2", he: "חניקה", en: "Choke", choke: true },
+];
+function guideHtml() {
+  return `
+  <section class="guide" id="guide">
+    <div class="guide-head">
+      <div><div class="hero-kicker">מקרא תווים</div><h2>Drum Notation Guide</h2><p>איפה כל תוף ומצילה יושבים על החמשה</p></div>
+      <button class="guide-toggle" id="guide-toggle" aria-expanded="true">▲ הסתרה</button>
+    </div>
+    <div class="guide-body" id="guide-body">
+      <div class="gpaper">
+        <div class="gbands"><span class="gb cym" style="flex:6">מצילות · Cymbals</span><span class="gb drum" style="flex:5">תופים · Drums</span><span class="gb foot" style="flex:2">רגל · Foot</span></div>
+        <div class="gstaff" id="g-kit"></div>
+      </div>
+      <div class="gcols">
+        <div class="gpaper gmore"><h4>סימנים נוספים</h4><div class="gstaff" id="g-more"></div></div>
+        <div class="gtips">
+          <h4>טיפים</h4>
+          <ul>
+            <li><b>ראש תו:</b> ✕ = מצילה / שוליים, ● = עור התוף, ◆ = פעמון הרייד.</li>
+            <li><b>היי-הט פתוח:</b> ✕ עם עיגול קטן מעליו (או ✕ בתוך עיגול).</li>
+            <li><b>קרוס-סטיק:</b> ✕ בתוך עיגול על קו הסנר.</li>
+            <li><b>זנב למעלה</b> = ידיים, <b>זנב למטה</b> = רגליים (בס, היי-הט ברגל).</li>
+            <li>הסימון משתנה בין דפי תווים שונים, תמיד לבדוק את המקרא של הדף.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+function guideStaff(boxId, items, W) {
+  const VF = Vex.Flow, box = document.getElementById(boxId);
+  box.innerHTML = "";
+  const H = 200, renderer = new VF.Renderer(box, VF.Renderer.Backends.SVG);
+  renderer.resize(W, H);
+  const ctx = renderer.getContext();
+  const stave = new VF.Stave(4, 36, W - 10);
+  stave.addClef("percussion").setContext(ctx).draw();
+  const notes = items.map((it) => {
+    const n = new VF.StaveNote({ keys: [it.key], duration: "q", stem_direction: it.down ? -1 : 1 });
+    if (it.open) n.addModifier(new VF.Annotation("o").setFont("Arial", 13, "bold").setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+    if (it.accent) n.addModifier(new VF.Articulation("a>").setPosition(VF.Modifier.Position.ABOVE), 0);
+    if (it.choke) n.addModifier(new VF.Annotation("⌀").setFont("Arial", 16).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+    if (it.ghost) { n.addModifier(new VF.Parenthesis(1), 0); n.addModifier(new VF.Parenthesis(2), 0); }
+    if (it.flam) n.addModifier(new VF.GraceNoteGroup([new VF.GraceNote({ keys: ["c/5"], duration: "8", slash: true, stem_direction: 1 })], false), 0);
+    n.addModifier(new VF.Annotation(it.he).setFont("Heebo, Arial", 12, "bold").setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+    n.addModifier(new VF.Annotation(it.en).setFont("Arial", 10).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+    return n;
+  });
+  const voice = new VF.Voice({ num_beats: items.length, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
+  new VF.Formatter().joinVoices([voice]).format([voice], W - 120);
+  voice.draw(ctx, stave);
+  const svg = box.querySelector("svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.removeAttribute("width"); svg.removeAttribute("height"); svg.removeAttribute("style");
+}
+function drawGuide() {
+  guideStaff("g-kit", GUIDE_KIT, 1500);
+  guideStaff("g-more", GUIDE_MORE, 640);
+  let hidden = false;
+  try { hidden = localStorage.getItem("drum_guide_hidden") === "1"; } catch (e) {}
+  const setHidden = (v) => {
+    $("guide-body").hidden = v;
+    $("guide-toggle").textContent = v ? "▼ הצגת המקרא" : "▲ הסתרה";
+    $("guide-toggle").setAttribute("aria-expanded", String(!v));
+    try { localStorage.setItem("drum_guide_hidden", v ? "1" : "0"); } catch (e) {}
+  };
+  setHidden(hidden);
+  $("guide-toggle").onclick = () => setHidden(!$("guide-body").hidden);
+}

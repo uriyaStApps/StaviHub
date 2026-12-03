@@ -471,27 +471,17 @@ function showLogin(html) {
   if (html) $("noaccess").innerHTML = html;
 }
 
+// No login (Uriya, 2026-12-03): the site opens for anyone with the link; RLS allows anon on drum_* only.
 async function start() {
-  const authErr = await consumeAuthRedirect();
-  const { data: { session } } = await sb.auth.getSession();
-  user = session?.user || null;
-  if (!user) { showLogin(); if (authErr) { $("noaccess").hidden = false; $("noaccess").textContent = `הכניסה נכשלה: ${authErr}`; } return; }
-  const { data: me, error: meErr } = await sb.from("allowed_users").select("email").ilike("email", user.email).maybeSingle();
-  if (meErr && ["PGRST205", "PGRST106", "42P01", "3F000"].includes(meErr.code)) {
-    return showLogin(`מחובר בתור <b dir="ltr">${esc(user.email)}</b> ✓<br>המערכת עדיין לא הוגדרה: צריך להריץ את supabase_setup.sql ב-Supabase ולהוסיף את הסכמה stavihub ל-Exposed schemas.<br><button class="link-btn" id="logout">התנתקות</button>`);
-  }
-  if (meErr || !me) {
-    return showLogin(`מחובר בתור <b dir="ltr">${esc(user.email)}</b>, אבל הכתובת הזו לא ברשימת המורשים.<br><button class="link-btn" id="logout">התחברות עם חשבון אחר</button>`);
-  }
-  $("who").innerHTML = `${esc(user.user_metadata?.full_name || user.email)} · <button class="link-btn" id="logout">התנתקות</button>`;
+  if (location.hash || location.search) history.replaceState(null, "", location.pathname); // leftovers of old Google redirects
   try {
     await loadAll();
     await seedSongs();
-    loadSaved();
+    await loadSaved();
     $("status").textContent = "";
     document.querySelector(".tabs").hidden = false;
     render();
-    sb.from("usage_logs").insert({ visitor_name: user.email, action: "drum_view" }).then(() => {});
+    sb.from("usage_logs").insert({ visitor_name: null, action: "drum_view" }).then(() => {});
   } catch (err) {
     console.error(err);
     $("status").textContent = `שגיאה בטעינת הנתונים: ${[err?.code, err?.message, err?.hint].filter(Boolean).join(" · ") || err}`;
