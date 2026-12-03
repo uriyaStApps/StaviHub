@@ -1,7 +1,7 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
 const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json"]);
-const pa = { player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
+const pa = { isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
   if (pa.ready) return pa.ready;
@@ -57,10 +57,10 @@ async function startPlayAlong(page, data) {
     const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), s = r.width / pa.geom.width;
     const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
     const i = pa.geom.bars.findIndex((b) => x >= b.x && x <= b.x + b.w && y >= b.top - 45 && y <= b.bottom + 40);
-    if (i >= 0 && pa.player?.seekTo) { pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo(); }
+    if (i >= 0 && pa.isReady) { pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo(); }
   };
   panel.onclick = (e) => {
-    const b = e.target.closest("[data-pa]"); if (!b || !pa.player?.getCurrentTime) return;
+    const b = e.target.closest("[data-pa]"); if (!b || !pa.isReady) return;
     const t = pa.player.getCurrentTime() + pa.nudge, { i } = barAt(t + 0.1), bt = data.sync.barTimes; // +0.1: a jump lands just before the bar
     const act = b.dataset.pa;
     if (act === "toggle") return pa.player.getPlayerState() === 1 ? pa.player.pauseVideo() : pa.player.playVideo();
@@ -78,14 +78,14 @@ async function startPlayAlong(page, data) {
   pa.player = new YT.Player("pa-yt", {
     videoId: data.sync.youtube, width: "100%", height: "100%",
     playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-    events: { onStateChange: (ev) => { const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
+    events: { onReady: () => { pa.isReady = true; }, onStateChange: (ev) => { const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
   });
-  const tick = () => { paFrame(); pa.raf = requestAnimationFrame(tick); };
+  const tick = () => { pa.raf = requestAnimationFrame(tick); try { paFrame(); } catch (e) { /* player not ready yet */ } };
   pa.raf = requestAnimationFrame(tick);
 }
 
 function paFrame() {
-  if (!pa.player?.getCurrentTime || !pa.geom) return;
+  if (!pa.isReady || !pa.player?.getCurrentTime || !pa.geom) return;
   const t = pa.player.getCurrentTime() + pa.nudge;
   const { i, frac } = barAt(t);
   const hl = $("pa-hl"), cur = $("pa-cur");
@@ -115,6 +115,6 @@ function sectionOf(i) {
 function stopPlayAlong() {
   cancelAnimationFrame(pa.raf); pa.raf = 0;
   try { pa.player?.destroy?.(); } catch (e) {}
-  pa.player = null; pa.geom = null;
+  pa.player = null; pa.geom = null; pa.isReady = false;
   document.getElementById("pa")?.remove();
 }
