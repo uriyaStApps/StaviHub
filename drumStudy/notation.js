@@ -34,6 +34,7 @@ const NOTATION_FILES = {
   "Therefore I Am – תווים": "notation/therefore-i-am.json",
   "סאן דייגו – תווים": "notation/san-diego.json",
   "גשם חזק – תווי תופים (PDF)": "notation/geshem-hazak.json",
+  "Virtual Insanity – תווי תופים (Web Drummer)": "notation/virtual-insanity.json",
 };
 // same mapping by storage path (stable even after renaming a file on the site)
 const NOTATION_PATHS = {
@@ -180,7 +181,7 @@ function renderNotation(el, data) {
       ctx.fillText(b.note, lx, y - 28);
     }
     ctx.restore();
-    el._geom.bars.push(drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? i + 1 : 0 }));
+    el._geom.bars.push(drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? (data.firstBar || 1) + i : 0 }));
   });
   { // scale with the page (VexFlow sets fixed width/height; keep only the viewBox)
     const svg = box.querySelector("svg");

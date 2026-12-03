@@ -1,0 +1,107 @@
+{
+ "song": "Virtual Insanity",
+ "title": "Virtual Insanity",
+ "artist": "Jamiroquai",
+ "tempo": 92,
+ "firstBar": 3,
+ "source": "Virtual Insanity – תווי תופים (Web Drummer)",
+ "note": "לפי התווים של Web Drummer (Chris Rheims). הדף שקיבלתי מתחיל בתיבה 3 ונגמר בתיבה 37 (בערך הדקה וחצי הראשונות). תיבה 4 היא 2/4. בכתום: מקומות שהדף המקורי קטן מדי כדי לקרוא בוודאות.",
+ "sync": {
+  "youtube": "4JkIs37a2JE",
+  "barTimes": [
+   10.751,
+   13.344,
+   14.64,
+   17.233,
+   19.847,
+   22.421,
+   25.063,
+   27.657,
+   30.275,
+   32.876,
+   35.494,
+   38.095,
+   40.683,
+   43.304,
+   45.932,
+   48.516,
+   51.121,
+   53.746,
+   56.367,
+   58.971,
+   61.592,
+   64.216,
+   66.823,
+   69.437,
+   72.021,
+   74.646,
+   77.267,
+   79.871,
+   82.472,
+   85.1,
+   87.684,
+   90.309,
+   92.9,
+   95.514,
+   98.132
+  ],
+  "bpmMeasured": 92.0
+ },
+ "sections": [
+  {
+   "label": "פתיחה (תיבה 3)",
+   "bars": [
+    "H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? W16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t? H16t?",
+    "H16 HS16? W8 S16 S16 F8 ; Z2"
+   ]
+  },
+  {
+   "label": "Couplet (בית)",
+   "bars": [
+    "C8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "%",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d S16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d S16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "%",
+    "%",
+    "%",
+    "H8 H8 H8 H8 H8 W8 X8 W8 ; K16 K16 X8 S8d K16 K16 S16 K8 S16? S16? K8"
+   ]
+  },
+  {
+   "label": "Refrain (פזמון)",
+   "bars": [
+    "C8 H8 H8 H8 H8 H8 H8 H8 ; K4 S8d K16 K16 K16 K16 K16 S4",
+    "H8 H8 H8 H8 H8 H8 H8 W8 ; K8 K8 SK4 K8 K8 S16 K16 X8",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K8 K8 S8d K16 K8 K8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 W8 ; K8 K8 SK4 K8 K8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K8 K8 S4 K8 K8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 W8 ; K8 K8 SK4 K8 K8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K8 K8 S4 K8 K8 S4",
+    "H8 H8 H8 H8 H8 W8 X8 W8 ; K8 K8 SK8d K16 K16 S16 K8 S16? S16? K8"
+   ]
+  },
+  {
+   "label": "Couplet (בית 2)",
+   "bars": [
+    "C8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "%",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d S16",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "%",
+    "%",
+    "%",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d S16 K16 K16 X8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "H8 H8 H8 W8 H8 H8 H8 H8 ; K16 K16 X8 S8d S16 K16 K16 X8 S4",
+    "H8 H8 H8 H8 H8 H8 H8 H8 ; K16 K16 X8 S8d K16 K16 K16 X8 S8d K16",
+    "%",
+    "H8 H8 H8 H8 H8 W8 X8 W8 ; K16 K16 X8 S8d K16 K16 S16 K8 S16? S16? K8"
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
-const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json"]);
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json"]);
 const pa = { isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
@@ -34,7 +34,7 @@ async function startPlayAlong(page, data) {
   panel.innerHTML = `
     <div class="pa-video"><div id="pa-yt"></div></div>
     <div class="pa-side">
-      <div class="pa-now"><span class="pa-sec" id="pa-sec">מוכן</span><span class="pa-barno"><b id="pa-bar">–</b> / ${n}</span></div>
+      <div class="pa-now"><span class="pa-sec" id="pa-sec">מוכן</span><span class="pa-barno"><b id="pa-bar">–</b> / ${(data.firstBar || 1) + n - 1}</span></div>
       <div class="pa-btns">
         <button class="pa-b" data-pa="prev" title="תיבה אחורה">⏮</button>
         <button class="pa-b pa-main" data-pa="toggle" title="נגן / עצור">▶</button>
@@ -97,7 +97,7 @@ function paFrame() {
   Object.assign(hl.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
   const cx = b.start + frac * (b.end - b.start);
   Object.assign(cur.style, { left: cx * s + "px", top: (b.top - 34) * s + "px", height: (b.bottom - b.top + 70) * s + "px" });
-  $("pa-bar").textContent = i + 1;
+  $("pa-bar").textContent = (pa.data.firstBar || 1) + i;
   $("pa-sec").textContent = sectionOf(i);
   const row = Math.round(b.y);
   if (pa.follow && row !== pa.lastRow && pa.player.getPlayerState() === 1) {
