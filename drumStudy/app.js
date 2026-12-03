@@ -95,6 +95,7 @@ function renderSongs() {
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
         ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
+        ${(() => { const pf = files.find((f) => PLAYALONG_FILES.has(notationForFile(f))); return pf ? `<button class="pa-card" data-paplay="${pf.id}">🥁 נגן עם היוטיוב והתווים</button>` : ""; })()}
         ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
     </article>`;
@@ -366,9 +367,10 @@ $("import-input").addEventListener("change", async (e) => {
 
 // ---------- printed notation ----------
 // a sheet that was transcribed opens as printed notation; the photo stays one click away
-async function openNotation(f) {
+async function openNotation(f, play = false) {
   const url = notationForFile(f);
   if (!url) return false;
+  stopPlayAlong();
   $("nt-title").textContent = f.title.replace(/\s*–\s*תווים$/, "");
   $("nt-page").innerHTML = `<p>טוען…</p>`;
   $("nt-dlg").showModal();
@@ -377,6 +379,12 @@ async function openNotation(f) {
     const data = await (await fetch(url + "?v=" + NOTATION_VERSION)).json();
     await new Promise((r) => requestAnimationFrame(r)); // dialog laid out -> real width
     renderNotation($("nt-page"), data);
+    if (data.sync?.barTimes) {
+      if (play) startPlayAlong($("nt-page"), data);
+      else $("nt-page").insertAdjacentHTML("afterbegin", `<button class="pa-start" id="pa-start">▶ נגן עם יוטיוב והתווים זזים יחד</button>`);
+      const st = document.getElementById("pa-start");
+      if (st) st.onclick = () => { st.remove(); startPlayAlong($("nt-page"), data); };
+    }
   } catch (e) { console.error(e); $("nt-page").innerHTML = `<p>שגיאה בהצגת התווים: ${esc(e.message)}</p>`; }
   // the handwritten original, below the printed version
   const { data: su } = await sb.storage.from(BUCKET).createSignedUrl(f.path, 3600);
@@ -391,7 +399,8 @@ async function openNotation(f) {
   }
   return true;
 }
-const NOTATION_VERSION = 4;
+const NOTATION_VERSION = 5;
+$("nt-dlg").addEventListener("close", () => stopPlayAlong());
 
 // ---------- global clicks ----------
 document.addEventListener("click", async (e) => {
@@ -422,6 +431,8 @@ document.addEventListener("click", async (e) => {
     f.song_id = null; renderSongFiles(); render();
     return toast('הקובץ הוסר מהשיר (נשאר בלשונית "תווים")');
   }
+  const pp = t.closest("[data-paplay]");
+  if (pp) return openNotation(state.files.find((x) => x.id === Number(pp.dataset.paplay)), true);
   const rp = t.closest("[data-recplay]");
   if (rp) {
     const f = state.files.find((x) => x.id === Number(rp.dataset.recplay));

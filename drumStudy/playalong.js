@@ -1,0 +1,120 @@
+// Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
+// Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json"]);
+const pa = { player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
+
+function loadYouTubeApi() {
+  if (pa.ready) return pa.ready;
+  pa.ready = new Promise((res) => {
+    if (window.YT?.Player) return res();
+    window.onYouTubeIframeAPIReady = () => res();
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+  });
+  return pa.ready;
+}
+const paKey = (d) => "drum_pa_nudge_" + (d.sync.youtube || d.title);
+
+function barAt(t) {
+  const bt = pa.data.sync.barTimes;
+  if (t < bt[0]) return { i: -1, frac: 0 };
+  let lo = 0, hi = bt.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (bt[mid] <= t) lo = mid; else hi = mid - 1; }
+  const next = bt[lo + 1] ?? bt[lo] + (bt[lo] - bt[lo - 1] || 1.9);
+  return { i: lo, frac: Math.min(1, (t - bt[lo]) / (next - bt[lo])) };
+}
+
+async function startPlayAlong(page, data) {
+  stopPlayAlong();
+  pa.data = data; pa.geom = page._geom; pa.lastRow = -1;
+  try { pa.nudge = parseFloat(localStorage.getItem(paKey(data)) || "0") || 0; } catch (e) { pa.nudge = 0; }
+  const body = page.parentElement;
+  const n = data.sync.barTimes.length;
+  const panel = document.createElement("div");
+  panel.id = "pa"; panel.className = "pa";
+  panel.innerHTML = `
+    <div class="pa-video"><div id="pa-yt"></div></div>
+    <div class="pa-side">
+      <div class="pa-now"><span class="pa-sec" id="pa-sec">מוכן</span><span class="pa-barno"><b id="pa-bar">–</b> / ${n}</span></div>
+      <div class="pa-btns">
+        <button class="pa-b" data-pa="prev" title="תיבה אחורה">⏮</button>
+        <button class="pa-b pa-main" data-pa="toggle" title="נגן / עצור">▶</button>
+        <button class="pa-b" data-pa="next" title="תיבה קדימה">⏭</button>
+      </div>
+      <div class="pa-row">
+        <label>מהירות <select id="pa-rate"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
+        <label class="pa-chk"><input type="checkbox" id="pa-follow" checked> גלילה אוטומטית</label>
+      </div>
+      <div class="pa-row pa-sync">סנכרון
+        <button class="pa-s" data-pa="early">− 0.05</button><b id="pa-nudge">${pa.nudge.toFixed(2)}</b><button class="pa-s" data-pa="late">+ 0.05</button>
+      </div>
+      <div class="pa-hint">לחיצה על תיבה בתווים קופצת אליה בשיר</div>
+    </div>`;
+  body.insertBefore(panel, page);
+  const box = pa.geom.box;
+  box.classList.add("pa-host");
+  box.insertAdjacentHTML("beforeend", `<div class="pa-hl" id="pa-hl" hidden></div><div class="pa-cur" id="pa-cur" hidden></div>`);
+  box.onclick = (e) => {
+    const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), s = r.width / pa.geom.width;
+    const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+    const i = pa.geom.bars.findIndex((b) => x >= b.x && x <= b.x + b.w && y >= b.top - 45 && y <= b.bottom + 40);
+    if (i >= 0 && pa.player?.seekTo) { pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo(); }
+  };
+  panel.onclick = (e) => {
+    const b = e.target.closest("[data-pa]"); if (!b || !pa.player?.getCurrentTime) return;
+    const t = pa.player.getCurrentTime() + pa.nudge, { i } = barAt(t + 0.1), bt = data.sync.barTimes; // +0.1: a jump lands just before the bar
+    const act = b.dataset.pa;
+    if (act === "toggle") return pa.player.getPlayerState() === 1 ? pa.player.pauseVideo() : pa.player.playVideo();
+    if (act === "prev") pa.player.seekTo(Math.max(0, bt[Math.max(0, i - 1)] - pa.nudge), true);
+    if (act === "next") pa.player.seekTo(bt[Math.min(bt.length - 1, i + 1)] - pa.nudge, true);
+    if (act === "early" || act === "late") {
+      pa.nudge = Math.round((pa.nudge + (act === "late" ? 0.05 : -0.05)) * 100) / 100;
+      $("pa-nudge").textContent = pa.nudge.toFixed(2);
+      try { localStorage.setItem(paKey(data), String(pa.nudge)); } catch (err) {}
+    }
+  };
+  $("pa-rate").onchange = (e) => pa.player?.setPlaybackRate?.(Number(e.target.value));
+  $("pa-follow").onchange = (e) => { pa.follow = e.target.checked; };
+  await loadYouTubeApi();
+  pa.player = new YT.Player("pa-yt", {
+    videoId: data.sync.youtube, width: "100%", height: "100%",
+    playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+    events: { onStateChange: (ev) => { const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
+  });
+  const tick = () => { paFrame(); pa.raf = requestAnimationFrame(tick); };
+  pa.raf = requestAnimationFrame(tick);
+}
+
+function paFrame() {
+  if (!pa.player?.getCurrentTime || !pa.geom) return;
+  const t = pa.player.getCurrentTime() + pa.nudge;
+  const { i, frac } = barAt(t);
+  const hl = $("pa-hl"), cur = $("pa-cur");
+  if (!hl) return;
+  if (i < 0) { hl.hidden = cur.hidden = true; $("pa-bar").textContent = "–"; $("pa-sec").textContent = t < 0.2 ? "מוכן" : "פתיחה בעוד רגע…"; return; }
+  const b = pa.geom.bars[i]; if (!b) return;
+  const svg = pa.geom.box.querySelector("svg"), s = svg.getBoundingClientRect().width / pa.geom.width;
+  hl.hidden = cur.hidden = false;
+  Object.assign(hl.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
+  const cx = b.start + frac * (b.end - b.start);
+  Object.assign(cur.style, { left: cx * s + "px", top: (b.top - 34) * s + "px", height: (b.bottom - b.top + 70) * s + "px" });
+  $("pa-bar").textContent = i + 1;
+  $("pa-sec").textContent = sectionOf(i);
+  const row = Math.round(b.y);
+  if (pa.follow && row !== pa.lastRow && pa.player.getPlayerState() === 1) {
+    pa.lastRow = row;
+    const body = pa.geom.box.closest(".nt-body"), panel = $("pa");
+    const target = pa.geom.box.offsetTop + (b.top - 60) * s - (panel ? panel.offsetHeight : 0) - 46;
+    body.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+  }
+}
+function sectionOf(i) {
+  let k = 0;
+  for (const sec of pa.data.sections) { const len = sec.bars?.length || 0; if (i < k + len) return sec.label || ""; k += len; }
+  return "";
+}
+function stopPlayAlong() {
+  cancelAnimationFrame(pa.raf); pa.raf = 0;
+  try { pa.player?.destroy?.(); } catch (e) {}
+  pa.player = null; pa.geom = null;
+  document.getElementById("pa")?.remove();
+}

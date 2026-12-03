@@ -1,9 +1,11 @@
 // Printed drum notation (VexFlow), from a compact text format transcribed from Uriya's handwritten pages.
 // Bar = space-separated tokens: instruments + duration + flags. "%" alone = repeat previous bar.
-//   instruments: H hi-hat, O open hi-hat, P hi-hat foot, C crash, R ride, B ride bell, S snare, K kick, T high tom, M mid tom, F floor tom, X rest
+//   instruments: H hi-hat, O open hi-hat, W open hi-hat (circled x), P hi-hat foot, C crash, R ride, B ride bell, S snare, K kick,
+//                T high tom, M mid tom, F floor tom, Q floor-tom rim (x), X rest, Z invisible rest
+//   two voices: "hands ; feet" (first stems up, second stems down)
 //   duration: 1 2 4 8 16 32, "d" after it = dotted; flags: t triplet, g ghost, f flam, a accent, ? unsure (orange)
 // e.g. "HK8 H8 HS8a H8"  "S16g?"  "K8d S16"  "HK8t H8t H8t"
-const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", P: "d/4/x2", C: "a/5/x2", R: "f/5/x2", B: "f/5/d2", S: "c/5", K: "f/4", T: "e/5", M: "d/5", F: "a/4" };
+const DRUM_KEYS = { H: "g/5/x2", O: "g/5/x2", W: "g/5/cx", Q: "a/4/x2", P: "d/4/x2", C: "a/5/x2", R: "f/5/x2", B: "f/5/d2", S: "c/5", K: "f/4", T: "e/5", M: "d/5", F: "a/4" };
 
 // transcriptions by source file title (as uploaded) -> json path
 const NOTATION_FILES = {
@@ -31,6 +33,7 @@ const NOTATION_FILES = {
   "הללויה כי מלך אדוני – תווים (2)": "notation/halleluya.json",
   "Therefore I Am – תווים": "notation/therefore-i-am.json",
   "סאן דייגו – תווים": "notation/san-diego.json",
+  "גשם חזק – תווי תופים (PDF)": "notation/geshem-hazak.json",
 };
 // same mapping by storage path (stable even after renaming a file on the site)
 const NOTATION_PATHS = {
@@ -57,7 +60,8 @@ const NOTATION_PATHS = {
  "drum/1795785812269-ltn07y.jpg": "notation/halleluya.json",
  "drum/1795785812701-lgsir2.jpg": "notation/halleluya.json",
  "drum/1795785813128-576v7w.jpg": "notation/therefore-i-am.json",
- "drum/1795785814531-o0nhof.jpg": "notation/san-diego.json"
+ "drum/1795785814531-o0nhof.jpg": "notation/san-diego.json",
+ "drum/1796316018508-geshem.pdf": "notation/geshem-hazak.json"
 };
 function notationForFile(f) {
   if (typeof f === "string") return NOTATION_FILES[f.trim()] || null;
@@ -65,13 +69,13 @@ function notationForFile(f) {
 }
 
 function parseToken(tok) {
-  const m = tok.match(/^([HOPCRBSKTMFX]+)(\d+)(d?)([tgfa?]*)$/);
+  const m = tok.match(/^([HOWPQCRBSKTMFXZ]+)(\d+)(d?)([tgfa?]*)$/);
   if (!m) throw new Error("לא הבנתי את הסימון " + tok);
   return { inst: m[1], dur: m[2], dot: !!m[3], triplet: m[4].includes("t"), ghost: m[4].includes("g"), flam: m[4].includes("f"), accent: m[4].includes("a"), unsure: m[4].includes("?") };
 }
 const keyOrder = (k) => { const [l, o] = k.split("/"); return parseInt(o) * 7 + "cdefgab".indexOf(l); };
 
-function buildNotes(VF, barText) {
+function buildNotes(VF, barText, stem = 1) {
   if (barText.trim() === "%") return { notes: [new VF.RepeatNote("1", { duration: "w" })], tuplets: [], beams: [] };
   if (barText.trim() === "/") barText = "/4 /4 /4 /4";
   if (barText.includes("/4")) {  // rhythm slashes = keep time (play the groove)
@@ -81,13 +85,14 @@ function buildNotes(VF, barText) {
   const toks = barText.trim().split(/\s+/).map(parseToken);
   const notes = toks.map((t) => {
     const dur = t.dur + (t.dot ? "d" : "");
+    if (t.inst === "Z") return new VF.GhostNote({ duration: dur });
     if (t.inst === "X") {
       const r = new VF.StaveNote({ keys: ["b/4"], duration: dur + "r" });
       if (t.dot) VF.Dot.buildAndAttach([r], { all: true });
       return r;
     }
     const keys = [...new Set([...t.inst].map((c) => DRUM_KEYS[c]))].sort((a, b) => keyOrder(a) - keyOrder(b));
-    const n = new VF.StaveNote({ keys, duration: dur, stem_direction: 1 });
+    const n = new VF.StaveNote({ keys, duration: dur, stem_direction: stem });
     if (t.dot) VF.Dot.buildAndAttach([n], { all: true });
     if (t.inst.includes("O")) n.addModifier(new VF.Annotation("o").setFont("serif", 11).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
     if (t.accent) n.addModifier(new VF.Articulation("a>").setPosition(VF.Modifier.Position.ABOVE), 0);
@@ -96,7 +101,7 @@ function buildNotes(VF, barText) {
       n.addModifier(new VF.Parenthesis(VF.ModifierPosition ? VF.ModifierPosition.LEFT : 1), si < 0 ? 0 : si);
       n.addModifier(new VF.Parenthesis(VF.ModifierPosition ? VF.ModifierPosition.RIGHT : 2), si < 0 ? 0 : si);
     }
-    if (t.flam) n.addModifier(new VF.GraceNoteGroup([new VF.GraceNote({ keys: ["c/5"], duration: "8", slash: true, stem_direction: VF.Stem.UP })], false), 0);
+    if (t.flam) n.addModifier(new VF.GraceNoteGroup([new VF.GraceNote({ keys: [keys.includes("e/5") && !keys.includes("c/5") ? "e/5" : "c/5"], duration: "8", slash: true, stem_direction: VF.Stem.UP })], false), 0);
     if (t.unsure) n.setStyle({ fillStyle: "#c86a00", strokeStyle: "#c86a00" });
     return n;
   });
@@ -104,7 +109,8 @@ function buildNotes(VF, barText) {
   for (let i = 0; i + 2 < toks.length; i++) {
     if (toks[i].triplet && toks[i + 1].triplet && toks[i + 2].triplet) { tuplets.push(new VF.Tuplet(notes.slice(i, i + 3), { bracketed: false })); i += 2; }
   }
-  const beams = VF.Beam.generateBeams(notes, { stem_direction: 1, groups: [new VF.Fraction(1, 4)] });
+  const real = notes.filter((n) => !(n instanceof VF.GhostNote));
+  const beams = VF.Beam.generateBeams(real, { stem_direction: stem, groups: [new VF.Fraction(1, 4)] });
   return { notes, tuplets, beams };
 }
 
@@ -116,13 +122,16 @@ function drawBar(VF, ctx, x, y, w, barText, opts) {
   if (opts.repeatEnd) stave.setEndBarType(VF.Barline.type.REPEAT_END);
   if (opts.measure) stave.setMeasure(opts.measure);
   stave.setContext(ctx).draw();
-  const { notes, tuplets, beams } = buildNotes(VF, barText);
-  notes.forEach((n) => n instanceof VF.TextNote && n.setContext(ctx).setStave(stave));
-  const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
-  new VF.Formatter().joinVoices([voice]).formatToStave([voice], stave);
-  voice.draw(ctx, stave);
-  beams.forEach((b) => b.setContext(ctx).draw());
-  tuplets.forEach((t) => t.setContext(ctx).draw());
+  const parts = barText.includes(";") ? barText.split(";").map((p) => p.trim()) : [barText];
+  const built = parts.map((p, i) => buildNotes(VF, p, parts.length > 1 && i === 1 ? -1 : 1));
+  const voices = built.map(({ notes }) => {
+    notes.forEach((n) => n instanceof VF.TextNote && n.setContext(ctx).setStave(stave));
+    return new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
+  });
+  new VF.Formatter().joinVoices(voices).formatToStave(voices, stave);
+  voices.forEach((v) => v.draw(ctx, stave));
+  built.forEach(({ beams, tuplets }) => { beams.forEach((b) => b.setContext(ctx).draw()); tuplets.forEach((t) => t.setContext(ctx).draw()); });
+  return { x, y, w, start: stave.getNoteStartX(), end: stave.getNoteEndX(), top: stave.getYForLine(0), bottom: stave.getYForLine(4) };
 }
 
 // Renders a transcription into `el` as a white printed page: bars flow across full lines (4 per line on desktop),
@@ -151,6 +160,7 @@ function renderNotation(el, data) {
   el.appendChild(box);
   const renderer = new VF.Renderer(box, VF.Renderer.Backends.SVG);
   renderer.resize(width, lines * lineH + 10);
+  el._geom = { width, bars: [], box };
   const ctx = renderer.getContext();
   bars.forEach((b, i) => {
     const line = Math.floor(i / perLine), col = i % perLine;
@@ -170,8 +180,14 @@ function renderNotation(el, data) {
       ctx.fillText(b.note, lx, y - 28);
     }
     ctx.restore();
-    drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? i + 1 : 0 });
+    el._geom.bars.push(drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? i + 1 : 0 }));
   });
+  { // scale with the page (VexFlow sets fixed width/height; keep only the viewBox)
+    const svg = box.querySelector("svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${lines * lineH + 10}`);
+    svg.removeAttribute("width"); svg.removeAttribute("height"); svg.removeAttribute("style");
+    svg.style.width = "100%"; svg.style.height = "auto"; svg.style.maxWidth = width + "px";
+  }
   if (pending.length) {
     const p = document.createElement("p"); p.className = "nt-text nt-tail"; p.textContent = pending.join(" · "); el.appendChild(p);
   }
