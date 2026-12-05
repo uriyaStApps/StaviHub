@@ -104,7 +104,8 @@ function paFrame() {
   if (pa.loop && pa.player.getPlayerState() === 1) {  // loop: back to the start bar at the end of the last one
     const bt = pa.data.sync.barTimes, z = pa.loop.z;
     const endT = bt[z + 1] ?? bt[z] + (bt[z] - bt[z - 1] || 1.9);
-    if (t >= endT - 0.02 || t < bt[pa.loop.a] - 2.5) { pa.player.seekTo(Math.max(0, bt[pa.loop.a] - pa.nudge - 0.08), true); pa.loopCount = (pa.loopCount || 0) + 1; paHint(`לופ תיבות ${barNo(pa.loop.a)}–${barNo(z)} · סיבוב ${pa.loopCount + 1}`); return; }
+    if (performance.now() < (pa.loopGuard || 0)) return;  // a jump is still landing
+    if (t >= endT - 0.02 || t < bt[pa.loop.a] - 2.5) { pa.loopGuard = performance.now() + 400; pa.player.seekTo(Math.max(0, bt[pa.loop.a] - pa.nudge - 0.08), true); pa.loopCount = (pa.loopCount || 0) + 1; paHint(`לופ תיבות ${barNo(pa.loop.a)}–${barNo(z)} · סיבוב ${pa.loopCount + 1}`); return; }
   }
   const hl = $("pa-hl"), cur = $("pa-cur");
   if (!hl) return;
