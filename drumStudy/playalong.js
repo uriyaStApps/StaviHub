@@ -1,7 +1,7 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
 const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json"]);
-const pa = { isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
+const pa = { loop: null, pick: null, isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
   if (pa.ready) return pa.ready;
@@ -47,7 +47,11 @@ async function startPlayAlong(page, data) {
       <div class="pa-row pa-sync">סנכרון
         <button class="pa-s" data-pa="early">− 0.05</button><b id="pa-nudge">${pa.nudge.toFixed(2)}</b><button class="pa-s" data-pa="late">+ 0.05</button>
       </div>
-      <div class="pa-hint">לחיצה על תיבה בתווים קופצת אליה בשיר</div>
+      <div class="pa-row pa-looprow">
+        <button class="pa-lp" data-pa="loop" id="pa-loopbtn">🔁 סימון לופ</button>
+        <button class="pa-lp" data-pa="loopsec" title="לופ על החלק שמתנגן עכשיו">🔁 לופ על החלק הזה</button>
+      </div>
+      <div class="pa-hint" id="pa-hint">לחיצה על תיבה בתווים קופצת אליה בשיר</div>
     </div>`;
   body.insertBefore(panel, page);
   const box = pa.geom.box;
@@ -57,12 +61,21 @@ async function startPlayAlong(page, data) {
     const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), s = r.width / pa.geom.width;
     const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
     const i = pa.geom.bars.findIndex((b) => x >= b.x && x <= b.x + b.w && y >= b.top - 45 && y <= b.bottom + 40);
-    if (i >= 0 && pa.isReady) { pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo(); }
+    if (i < 0 || !pa.isReady) return;
+    if (pa.pick === "start") { pa.pick = { a: i }; drawLoop(i, i); paHint(`עכשיו לחצו על תיבת הסוף (התחלה: ${barNo(i)})`); return; }
+    if (pa.pick?.a !== undefined) { setLoop(pa.pick.a, i); return; }
+    pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo();
   };
   panel.onclick = (e) => {
     const b = e.target.closest("[data-pa]"); if (!b || !pa.isReady) return;
     const t = pa.player.getCurrentTime() + pa.nudge, { i } = barAt(t + 0.1), bt = data.sync.barTimes; // +0.1: a jump lands just before the bar
     const act = b.dataset.pa;
+    if (act === "loop") {
+      if (pa.loop || pa.pick) return clearLoop();
+      pa.pick = "start"; b.textContent = "✕ ביטול"; b.classList.add("on");
+      return paHint("לחצו בתווים על תיבת ההתחלה של הלופ");
+    }
+    if (act === "loopsec") { const [a, z] = sectionRange(Math.max(0, i)); return setLoop(a, z); }
     if (act === "toggle") return pa.player.getPlayerState() === 1 ? pa.player.pauseVideo() : pa.player.playVideo();
     if (act === "prev") pa.player.seekTo(Math.max(0, bt[Math.max(0, i - 1)] - pa.nudge), true);
     if (act === "next") pa.player.seekTo(bt[Math.min(bt.length - 1, i + 1)] - pa.nudge, true);
@@ -88,6 +101,11 @@ function paFrame() {
   if (!pa.isReady || !pa.player?.getCurrentTime || !pa.geom) return;
   const t = pa.player.getCurrentTime() + pa.nudge;
   const { i, frac } = barAt(t);
+  if (pa.loop && pa.player.getPlayerState() === 1) {  // loop: back to the start bar at the end of the last one
+    const bt = pa.data.sync.barTimes, z = pa.loop.z;
+    const endT = bt[z + 1] ?? bt[z] + (bt[z] - bt[z - 1] || 1.9);
+    if (t >= endT - 0.02 || t < bt[pa.loop.a] - 2.5) { pa.player.seekTo(Math.max(0, bt[pa.loop.a] - pa.nudge - 0.08), true); pa.loopCount = (pa.loopCount || 0) + 1; paHint(`לופ תיבות ${barNo(pa.loop.a)}–${barNo(z)} · סיבוב ${pa.loopCount + 1}`); return; }
+  }
   const hl = $("pa-hl"), cur = $("pa-cur");
   if (!hl) return;
   if (i < 0) { hl.hidden = cur.hidden = true; $("pa-bar").textContent = "–"; $("pa-sec").textContent = t < 0.2 ? "מוכן" : "פתיחה בעוד רגע…"; return; }
@@ -107,6 +125,38 @@ function paFrame() {
     body.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
   }
 }
+const barNo = (i) => (pa.data.firstBar || 1) + i;
+function paHint(txt) { const h = $("pa-hint"); if (h) h.textContent = txt; }
+function sectionRange(i) {
+  let k = 0;
+  for (const sec of pa.data.sections) { const len = sec.bars?.length || 0; if (i < k + len) return [k, k + len - 1]; k += len; }
+  return [i, i];
+}
+function drawLoop(a, z) {
+  const box = pa.geom.box;
+  box.querySelectorAll(".pa-loop").forEach((e) => e.remove());
+  if (a == null) return;
+  const s = box.querySelector("svg").getBoundingClientRect().width / pa.geom.width;
+  for (let k = Math.min(a, z); k <= Math.max(a, z); k++) {
+    const b = pa.geom.bars[k], el = document.createElement("div");
+    el.className = "pa-loop" + (k === Math.min(a, z) ? " first" : "") + (k === Math.max(a, z) ? " last" : "");
+    Object.assign(el.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
+    box.appendChild(el);
+  }
+}
+function setLoop(a, z) {
+  if (z < a) [a, z] = [z, a];
+  pa.loop = { a, z }; pa.pick = null; pa.loopCount = 0;
+  drawLoop(a, z);
+  const btn = $("pa-loopbtn"); btn.textContent = `✕ ביטול לופ (${barNo(a)}–${barNo(z)})`; btn.classList.add("on");
+  paHint(`לופ תיבות ${barNo(a)}–${barNo(z)} · מתנגן שוב ושוב`);
+  pa.player.seekTo(Math.max(0, pa.data.sync.barTimes[a] - pa.nudge - 0.08), true); pa.player.playVideo();
+}
+function clearLoop() {
+  pa.loop = null; pa.pick = null; drawLoop(null);
+  const btn = $("pa-loopbtn"); if (btn) { btn.textContent = "🔁 סימון לופ"; btn.classList.remove("on"); }
+  paHint("לחיצה על תיבה בתווים קופצת אליה בשיר");
+}
 function sectionOf(i) {
   let k = 0;
   for (const sec of pa.data.sections) { const len = sec.bars?.length || 0; if (i < k + len) return sec.label || ""; k += len; }
@@ -115,6 +165,6 @@ function sectionOf(i) {
 function stopPlayAlong() {
   cancelAnimationFrame(pa.raf); pa.raf = 0;
   try { pa.player?.destroy?.(); } catch (e) {}
-  pa.player = null; pa.geom = null; pa.isReady = false;
+  pa.player = null; pa.geom = null; pa.isReady = false; pa.loop = null; pa.pick = null;
   document.getElementById("pa")?.remove();
 }
