@@ -46,12 +46,13 @@ async function startPlayAlong(page, data) {
       <div class="pa-row">
         <label>מהירות <select id="pa-rate"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
         <label class="pa-chk"><input type="checkbox" id="pa-follow" checked> גלילה אוטומטית</label>
-        <label class="pa-chk"><input type="checkbox" id="pa-names"> שמות התווים</label>
+
       </div>
       <div class="pa-row pa-sync">סנכרון
         <button class="pa-s" data-pa="early">− 0.05</button><b id="pa-nudge">${pa.nudge.toFixed(2)}</b><button class="pa-s" data-pa="late">+ 0.05</button>
       </div>
       <div class="pa-row pa-looprow">
+        <button class="pa-lp pa-nmbtn" data-pa="names" id="pa-names">🏷 שמות התווים</button>
         <button class="pa-lp" data-pa="loop" id="pa-loopbtn">🔁 סימון לופ</button>
         <button class="pa-lp" data-pa="loopsec" title="לופ על החלק שמתנגן עכשיו">🔁 לופ על החלק הזה</button>
       </div>
@@ -91,9 +92,11 @@ async function startPlayAlong(page, data) {
   };
   $("pa-rate").onchange = (e) => pa.player?.setPlaybackRate?.(Number(e.target.value));
   $("pa-follow").onchange = (e) => { pa.follow = e.target.checked; };
-  try { pa.names = localStorage.getItem("drum_pa_names") === "1"; } catch (e) {}
-  $("pa-names").checked = pa.names;
-  $("pa-names").onchange = (e) => { pa.names = e.target.checked; pa.lastBar = -1; try { localStorage.setItem("drum_pa_names", pa.names ? "1" : "0"); } catch (err) {} };
+  pa.names = true;  // on by default; turned off only if the user switched it off
+  try { if (localStorage.getItem("drum_pa_names") === "0") pa.names = false; } catch (e) {}
+  const nmBtn = $("pa-names"), paintNm = () => { nmBtn.classList.toggle("on", pa.names); nmBtn.textContent = pa.names ? "🏷 שמות התווים: מוצג" : "🏷 שמות התווים: מוסתר"; };
+  paintNm();
+  nmBtn.onclick = (e) => { e.stopPropagation(); pa.names = !pa.names; pa.lastBar = -1; paintNm(); try { localStorage.setItem("drum_pa_names", pa.names ? "1" : "0"); } catch (err) {} if (pa.isReady) paFrame(true); };
   await loadYouTubeApi();
   pa.player = new YT.Player("pa-yt", {
     videoId: data.sync.youtube, width: "100%", height: "100%",
@@ -126,7 +129,12 @@ function paFrame() {
   }
   const hl = $("pa-hl"), cur = $("pa-cur");
   if (!hl) return;
-  if (i < 0) { hl.hidden = cur.hidden = true; $("pa-bar").textContent = "–"; $("pa-sec").textContent = t < 0.2 ? "מוכן" : "פתיחה בעוד רגע…"; return; }
+  if (i < 0) {
+    hl.hidden = cur.hidden = true; $("pa-bar").textContent = "–"; $("pa-sec").textContent = t < 0.2 ? "מוכן" : "פתיחה בעוד רגע…";
+    const s0 = pa.geom.box.querySelector("svg").getBoundingClientRect().width / pa.geom.width;
+    paNames(0, -1, s0);  // preview the names of the first bar
+    return;
+  }
   const b = pa.geom.bars[i]; if (!b) return;
   const svg = pa.geom.box.querySelector("svg"), s = svg.getBoundingClientRect().width / pa.geom.width;
   hl.hidden = cur.hidden = false;
