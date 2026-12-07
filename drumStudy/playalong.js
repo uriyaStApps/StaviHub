@@ -1,7 +1,10 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
 const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json"]);
-const pa = { loop: null, pick: null, isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
+// Display timing: the score is drawn LEAD seconds ahead of the YouTube clock (frame + perception), lines scroll SCROLL_AHEAD early.
+const PA_LEAD = 0.06, PA_SCROLL_AHEAD = 0.6;
+const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים" };
+const pa = { names: false, clock: { yt: -1, perf: 0, shown: 0 }, lastBar: -1, loop: null, pick: null, isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
   if (pa.ready) return pa.ready;
@@ -43,6 +46,7 @@ async function startPlayAlong(page, data) {
       <div class="pa-row">
         <label>מהירות <select id="pa-rate"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
         <label class="pa-chk"><input type="checkbox" id="pa-follow" checked> גלילה אוטומטית</label>
+        <label class="pa-chk"><input type="checkbox" id="pa-names"> שמות התווים</label>
       </div>
       <div class="pa-row pa-sync">סנכרון
         <button class="pa-s" data-pa="early">− 0.05</button><b id="pa-nudge">${pa.nudge.toFixed(2)}</b><button class="pa-s" data-pa="late">+ 0.05</button>
@@ -56,7 +60,7 @@ async function startPlayAlong(page, data) {
   body.insertBefore(panel, page);
   const box = pa.geom.box;
   box.classList.add("pa-host");
-  box.insertAdjacentHTML("beforeend", `<div class="pa-hl" id="pa-hl" hidden></div><div class="pa-cur" id="pa-cur" hidden></div>`);
+  box.insertAdjacentHTML("beforeend", `<div class="pa-hl" id="pa-hl" hidden></div><div class="pa-cur" id="pa-cur" hidden></div><div class="pa-names" id="pa-names-box"></div>`);
   box.onclick = (e) => {
     const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), s = r.width / pa.geom.width;
     const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
@@ -87,6 +91,9 @@ async function startPlayAlong(page, data) {
   };
   $("pa-rate").onchange = (e) => pa.player?.setPlaybackRate?.(Number(e.target.value));
   $("pa-follow").onchange = (e) => { pa.follow = e.target.checked; };
+  try { pa.names = localStorage.getItem("drum_pa_names") === "1"; } catch (e) {}
+  $("pa-names").checked = pa.names;
+  $("pa-names").onchange = (e) => { pa.names = e.target.checked; pa.lastBar = -1; try { localStorage.setItem("drum_pa_names", pa.names ? "1" : "0"); } catch (err) {} };
   await loadYouTubeApi();
   pa.player = new YT.Player("pa-yt", {
     videoId: data.sync.youtube, width: "100%", height: "100%",
@@ -97,11 +104,21 @@ async function startPlayAlong(page, data) {
   pa.raf = requestAnimationFrame(tick);
 }
 
+function paClock() {
+  const yt = pa.player.getCurrentTime(), now = performance.now(), c = pa.clock;
+  if (yt !== c.yt) { c.yt = yt; c.perf = now; }
+  if (pa.player.getPlayerState() !== 1) { c.shown = yt; return yt; }
+  const rate = pa.player.getPlaybackRate ? pa.player.getPlaybackRate() : 1;
+  let est = c.yt + Math.min(0.5, (now - c.perf) / 1000) * rate;
+  if (est < c.shown && c.shown - est < 0.15) est = c.shown;  // never step backwards on a late update
+  c.shown = est;
+  return est;
+}
 function paFrame() {
   if (!pa.isReady || !pa.player?.getCurrentTime || !pa.geom) return;
-  const t = pa.player.getCurrentTime() + pa.nudge;
+  const t = paClock() + pa.nudge + PA_LEAD;
   const { i, frac } = barAt(t);
-  if (pa.loop && pa.player.getPlayerState() === 1) {  // loop: back to the start bar at the end of the last one
+  if (pa.loop && pa.player.getPlayerState() === 1) {  // (t already includes the display lead)  // loop: back to the start bar at the end of the last one
     const bt = pa.data.sync.barTimes, z = pa.loop.z;
     const endT = bt[z + 1] ?? bt[z] + (bt[z] - bt[z - 1] || 1.9);
     if (performance.now() < (pa.loopGuard || 0)) return;  // a jump is still landing
@@ -118,13 +135,37 @@ function paFrame() {
   Object.assign(cur.style, { left: cx * s + "px", top: (b.top - 34) * s + "px", height: (b.bottom - b.top + 70) * s + "px" });
   $("pa-bar").textContent = (pa.data.firstBar || 1) + i;
   $("pa-sec").textContent = sectionOf(i);
-  const row = Math.round(b.y);
+  paNames(i, cx, s);
+  // scroll to the line that is about to play, a little before it starts
+  const ahead = pa.geom.bars[barAt(t + PA_SCROLL_AHEAD).i] || b;
+  const row = Math.round(ahead.y);
   if (pa.follow && row !== pa.lastRow && pa.player.getPlayerState() === 1) {
     pa.lastRow = row;
     const body = pa.geom.box.closest(".nt-body"), panel = $("pa");
-    const target = pa.geom.box.offsetTop + (b.top - 60) * s - (panel ? panel.offsetHeight : 0) - 46;
+    const target = pa.geom.box.offsetTop + (ahead.top - 60) * s - (panel ? panel.offsetHeight : 0) - 46;
     body.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
   }
+}
+// names of the drums under every note of the bar that is playing now (only that bar); the current hit is lit
+function paNames(i, cx, s) {
+  const box = $("pa-names-box");
+  if (!box) return;
+  if (!pa.names) { if (box.childElementCount) box.innerHTML = ""; pa.lastBar = -1; return; }
+  const b = pa.geom.bars[i];
+  if (i !== pa.lastBar) {
+    pa.lastBar = i;
+    box.innerHTML = (b.hits || []).map((h, k) => {
+      const parts = [];
+      h.items.forEach((it) => [...it.inst].forEach((c) => { const nm = DRUM_NAMES[c]; if (nm && !parts.includes(nm)) parts.push(nm + (it.flam && c === "S" ? " (פלאם)" : "") + (it.ghost && c === "S" ? " (גוסט)" : "")); }));
+      const crowded = b.hits.length > 1 && (b.w * s) / b.hits.length < 64;  // narrow bar: every other label one row lower
+      const top = (b.bottom + 46) * s + (crowded && k % 2 ? 30 : 0);
+      return `<div class="pa-nm${crowded ? " sm" : ""}" data-k="${k}" style="left:${h.x * s}px;top:${top}px">${parts.map((x) => `<span>${x}</span>`).join("")}</div>`;
+    }).join("");
+  }
+  const hs = b.hits || [];
+  let cur = -1;
+  for (let k = 0; k < hs.length; k++) if (hs[k].x - 4 <= cx) cur = k;
+  box.querySelectorAll(".pa-nm").forEach((el) => el.classList.toggle("on", Number(el.dataset.k) === cur));
 }
 const barNo = (i) => (pa.data.firstBar || 1) + i;
 function paHint(txt) { const h = $("pa-hint"); if (h) h.textContent = txt; }
@@ -166,6 +207,6 @@ function sectionOf(i) {
 function stopPlayAlong() {
   cancelAnimationFrame(pa.raf); pa.raf = 0;
   try { pa.player?.destroy?.(); } catch (e) {}
-  pa.player = null; pa.geom = null; pa.isReady = false; pa.loop = null; pa.pick = null;
+  pa.player = null; pa.geom = null; pa.isReady = false; pa.loop = null; pa.pick = null; pa.lastBar = -1; pa.clock = { yt: -1, perf: 0, shown: 0 };
   document.getElementById("pa")?.remove();
 }

@@ -95,6 +95,7 @@ function buildNotes(VF, barText, stem = 1) {
     }
     const keys = [...new Set([...t.inst].map((c) => DRUM_KEYS[c]))].sort((a, b) => keyOrder(a) - keyOrder(b));
     const n = new VF.StaveNote({ keys, duration: dur, stem_direction: stem });
+    n.__inst = t.inst; n.__flam = t.flam; n.__ghost = t.ghost;
     if (t.dot) VF.Dot.buildAndAttach([n], { all: true });
     if (t.inst.includes("O")) n.addModifier(new VF.Annotation("o").setFont("serif", 11).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
     if (t.accent) n.addModifier(new VF.Articulation("a>").setPosition(VF.Modifier.Position.ABOVE), 0);
@@ -133,7 +134,17 @@ function drawBar(VF, ctx, x, y, w, barText, opts) {
   new VF.Formatter().joinVoices(voices).formatToStave(voices, stave);
   voices.forEach((v) => v.draw(ctx, stave));
   built.forEach(({ beams, tuplets }) => { beams.forEach((b) => b.setContext(ctx).draw()); tuplets.forEach((t) => t.setContext(ctx).draw()); });
-  return { x, y, w, start: stave.getNoteStartX(), end: stave.getNoteEndX(), top: stave.getYForLine(0), bottom: stave.getYForLine(4) };
+  // note positions (both voices merged by x) for the "note names" overlay of the play-along
+  const hits = [];
+  built.forEach(({ notes }) => notes.forEach((nn) => {
+    if (!nn.__inst) return;
+    const nx = nn.getAbsoluteX() + (nn.getGlyphWidth ? nn.getGlyphWidth() / 2 : 5);
+    const near = hits.find((h) => Math.abs(h.x - nx) < 6);
+    const item = { inst: nn.__inst, flam: nn.__flam, ghost: nn.__ghost };
+    if (near) near.items.push(item); else hits.push({ x: nx, items: [item] });
+  }));
+  hits.sort((a, b) => a.x - b.x);
+  return { x, y, w, hits, start: stave.getNoteStartX(), end: stave.getNoteEndX(), top: stave.getYForLine(0), bottom: stave.getYForLine(4) };
 }
 
 // Renders a transcription into `el` as a white printed page: bars flow across full lines (4 per line on desktop),
