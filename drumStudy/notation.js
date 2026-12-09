@@ -63,7 +63,8 @@ const NOTATION_PATHS = {
  "drum/1795785813128-576v7w.jpg": "notation/therefore-i-am.json",
  "drum/1795785814531-o0nhof.jpg": "notation/san-diego.json",
  "drum/1796316018508-geshem.pdf": "notation/geshem-hazak.json",
- "drum/1795785816775-6m7v1g.jpg": "notation/virtual-insanity.json"
+ "drum/1795785816775-6m7v1g.jpg": "notation/virtual-insanity.json",
+ "drum/1796831635861-its-my-life.pdf": "notation/its-my-life.json"
 };
 function notationForFile(f) {
   if (typeof f === "string") return NOTATION_FILES[f.trim()] || null;

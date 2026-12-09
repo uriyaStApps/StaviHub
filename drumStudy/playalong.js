@@ -1,6 +1,6 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
-const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json"]);
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json"]);
 // Display timing: the score is drawn LEAD seconds ahead of the YouTube clock (frame + perception), lines scroll SCROLL_AHEAD early.
 const PA_LEAD = 0.06, PA_SCROLL_AHEAD = 0.6;
 const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים" };
