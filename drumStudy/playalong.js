@@ -138,7 +138,10 @@ function paFrame() {
   const b = pa.geom.bars[i]; if (!b) return;
   const svg = pa.geom.box.querySelector("svg"), s = svg.getBoundingClientRect().width / pa.geom.width;
   hl.hidden = cur.hidden = false;
-  Object.assign(hl.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
+  const hlTop = (b.top - 30) * s;
+  let hlBottom = (b.bottom + 32) * s;
+  if (pa.names && pa.namesBottom && pa.lastBar === i) hlBottom = Math.max(hlBottom, pa.namesBottom + 6);  // frame wraps the names too
+  Object.assign(hl.style, { left: b.x * s + "px", top: hlTop + "px", width: b.w * s + "px", height: hlBottom - hlTop + "px" });
   const cx = b.start + frac * (b.end - b.start);
   Object.assign(cur.style, { left: cx * s + "px", top: (b.top - 34) * s + "px", height: (b.bottom - b.top + 70) * s + "px" });
   $("pa-bar").textContent = (pa.data.firstBar || 1) + i;
@@ -166,9 +169,10 @@ function paNames(i, cx, s) {
       const parts = [];
       h.items.forEach((it) => [...it.inst].forEach((c) => { const nm = DRUM_NAMES[c]; if (nm && !parts.includes(nm)) parts.push(nm + (it.flam && c === "S" ? " (פלאם)" : "") + (it.ghost && c === "S" ? " (גוסט)" : "")); }));
       const crowded = b.hits.length > 1 && (b.w * s) / b.hits.length < 64;  // narrow bar: every other label one row lower
-      const top = (b.bottom + 46) * s + (crowded && k % 2 ? 30 : 0);
+      const top = (b.bottom + 36) * s + (crowded && k % 2 ? 22 : 0);
       return `<div class="pa-nm${crowded ? " sm" : ""}" data-k="${k}" style="left:${h.x * s}px;top:${top}px">${parts.map((x) => `<span>${x}</span>`).join("")}</div>`;
     }).join("");
+    pa.namesBottom = Math.max(0, ...[...box.children].map((el) => el.offsetTop + el.offsetHeight));
   }
   const hs = b.hits || [];
   let cur = -1;
