@@ -446,7 +446,21 @@ document.addEventListener("click", async (e) => {
     const s = songById(Number(play.dataset.play));
     const id = ytId(s.youtube_url), start = ytStart(s.youtube_url);
     play.classList.add("playing");
-    play.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start ? `&start=${start}` : ""}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(s.title)}"></iframe>`;
+    play.innerHTML = `<div id="yt-card-${s.id}"></div>`;
+    const ctl = document.createElement("div");
+    ctl.className = "clk"; ctl.innerHTML = `<span class="clk-none">טוען…</span>`;
+    play.insertAdjacentElement("afterend", ctl);
+    const ok = await Promise.race([loadYouTubeApi().then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]);
+    if (!ok) {
+      play.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0${start ? "&start=" + start : ""}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      ctl.innerHTML = `<span class="clk-none">המטרונום לא זמין כרגע</span>`;
+      return;
+    }
+    new YT.Player(`yt-card-${s.id}`, {
+      videoId: id, width: "100%", height: "100%",
+      playerVars: { autoplay: 1, rel: 0, playsinline: 1, start: start || 0 },
+      events: { onReady: (ev) => { ev.target.playVideo(); attachClicker(ev.target, id, ctl); } },
+    });
   }
 });
 $("song-q").addEventListener("input", (e) => { state.q = e.target.value; renderSongs(); });
