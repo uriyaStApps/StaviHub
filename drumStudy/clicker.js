@@ -71,7 +71,15 @@ async function attachClicker(player, youtubeId, host, opts = {}) {
   return st;
 }
 function clkYtVolume(st) { try { st.player.setVolume?.(clkPref.yt); } catch (e) {} }
-function clkAudio() { if (!CLK.ac) CLK.ac = new (window.AudioContext || window.webkitAudioContext)(); if (CLK.ac.state !== "running") CLK.ac.resume(); return CLK.ac; }
+function clkAudio() {
+  if (!CLK.ac) {
+    CLK.ac = new (window.AudioContext || window.webkitAudioContext)();
+    // phones suspend/interrupt Web Audio when a video starts: bring it straight back while a metronome is running
+    CLK.ac.onstatechange = () => { if (CLK.ac.state !== "running" && ((CLK.solo && CLK.solo.playing) || CLK.list.some((x) => x.on))) CLK.ac.resume().catch(() => {}); };
+  }
+  if (CLK.ac.state !== "running") CLK.ac.resume().catch(() => {});
+  return CLK.ac;
+}
 function detachClicker(st) { CLK.list = CLK.list.filter((x) => x !== st); }
 
 // Bigger video on the page (the card itself is lifted over the page, so the player keeps playing)
@@ -137,9 +145,11 @@ function clkEnv(ac, when, peak, decay) {
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.002 + decay);
   g.connect(ac.destination); return g;
 }
-function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len); return o; }
+let clkSrc = [];   // sources started by the current clkClick call
+function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len); clkSrc.push(o); return o; }
+function clkNoiseHit(ac, when, f, len) { const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + len); clkSrc.push(n); }
 function clkClick(when, accent, sound) {
-  const ac = CLK.ac, v = clkPref.vol / 100, s = sound || clkPref.sound;
+  const ac = CLK.ac, v = clkPref.vol / 100, s = sound || clkPref.sound; clkSrc = [];
   if (s === "beep") { const g = clkEnv(ac, when, v * (accent ? 0.5 : 0.35), 0.09); clkTone(ac, when, "sine", accent ? 1320 : 880, g, 0.1); }
   else if (s === "wood") {
     const g = clkEnv(ac, when, v * (accent ? 0.8 : 0.55), 0.05);
@@ -147,17 +157,17 @@ function clkClick(when, accent, sound) {
   } else if (s === "stick") {
     const g = clkEnv(ac, when, v * (accent ? 0.9 : 0.6), 0.035), f = ac.createBiquadFilter();
     f.type = "bandpass"; f.frequency.value = accent ? 2600 : 2100; f.Q.value = 2.5; f.connect(g);
-    const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + 0.05);
-    clkTone(ac, when, "sine", accent ? 1700 : 1400, g, 0.03);
+    clkNoiseHit(ac, when, f, 0.05); clkTone(ac, when, "sine", accent ? 1700 : 1400, g, 0.03);
   } else if (s === "hat") {
     const g = clkEnv(ac, when, v * (accent ? 0.7 : 0.45), accent ? 0.12 : 0.045), f = ac.createBiquadFilter();
     f.type = "highpass"; f.frequency.value = 7000; f.connect(g);
-    const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + 0.15);
+    clkNoiseHit(ac, when, f, 0.15);
   } else if (s === "cow") {
     const g = clkEnv(ac, when, v * (accent ? 0.32 : 0.22), accent ? 0.3 : 0.18), f = ac.createBiquadFilter();
     f.type = "bandpass"; f.frequency.value = 800; f.Q.value = 1.2; f.connect(g);
     clkTone(ac, when, "square", accent ? 587 : 540, f, 0.32); clkTone(ac, when, "square", accent ? 870 : 800, f, 0.32);
   } else { const g = clkEnv(ac, when, v * (accent ? 0.5 : 0.32), 0.043); clkTone(ac, when, "square", accent ? 1600 : 1050, g, 0.06); }
+  return clkSrc;
 }
 // hear the chosen sound: one bar, accent first
 function clkPreview(sound) {
@@ -182,24 +192,44 @@ function clkSolo(host, bpm) {
   const paintBpm = () => { host.querySelector(".solo-bpm").textContent = `♩ ${Math.round(bpm * so.speed)}`; host.querySelector(".clk-spv").textContent = clkPct(so.speed); };
   so.stop = () => { so.playing = false; go.textContent = "▶ התחל"; go.classList.remove("on"); };
   go.onclick = () => {
-    if (so.playing) return so.stop();
-    clkOnly(null);
-    const ac = clkAudio(); so.playing = true; so.n = 0; so.next = ac.currentTime + 0.1; go.textContent = "⏹ עצור"; go.classList.add("on");
+    if (so.playing) { so.playing = false; clkSoloCancel(so, 0); go.textContent = "▶ התחל"; go.classList.remove("on"); return; }
+    const ac = clkAudio(); so.playing = true; so.n = 0; so.next = ac.currentTime + 0.1; so.queue = []; go.textContent = "⏹ עצור"; go.classList.add("on");
   };
-  host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { so.speed = clkStep(so.speed, Number(b.dataset.sp)); paintBpm(); });
-  host.querySelector(".solo-bar").onchange = (e) => { so.beatsPerBar = Number(e.target.value); so.n = 0; };
+  host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { so.speed = clkStep(so.speed, Number(b.dataset.sp)); paintBpm(); clkSoloReplan(so); });
+  host.querySelector(".solo-bar").onchange = (e) => { so.beatsPerBar = Number(e.target.value); clkSoloReplan(so, true); };
   host.querySelector("input[type=range]").oninput = (e) => { clkPref.vol = Number(e.target.value); clkSave(); };
   if (!CLK.soloTimer) CLK.soloTimer = setInterval(clkSoloTick, 25);
+}
+const CLK_SOLO_AHEAD = 1.0;   // seconds planned ahead: a busy page (e.g. a YouTube video loading) can't make it stutter
+const clkSoloPeriod = (so) => 60 / (so.bpm * so.speed) * (so.beatsPerBar === 6 ? 0.5 : 1);   // 6/8: eighth-note clicks
+// cancel the clicks planned after time t (0 = all that have not started)
+function clkSoloCancel(so, t) {
+  const ac = CLK.ac, keep = [];
+  for (const q of so.queue || []) {
+    if (q.when > Math.max(t, ac ? ac.currentTime + 0.005 : 0)) q.src.forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
+    else keep.push(q);
+  }
+  so.queue = keep;
+}
+// tempo or metre changed: drop the planned clicks and continue from the next beat with the new values
+function clkSoloReplan(so, restartBar) {
+  if (!so.playing || !CLK.ac) return;
+  const ac = CLK.ac, kept = (so.queue || []).filter((q) => q.when <= ac.currentTime + 0.005);
+  clkSoloCancel(so, ac.currentTime + 0.005);
+  const last = kept.length ? kept[kept.length - 1] : null;
+  so.next = last ? Math.max(last.when + clkSoloPeriod(so), ac.currentTime + 0.03) : ac.currentTime + 0.05;
+  so.n = restartBar ? 0 : (last ? last.n + 1 : 0);
 }
 function clkSoloStop() { if (CLK.solo) CLK.solo.stop?.(); CLK.solo = null; }
 function clkSoloTick() {
   const so = CLK.solo;
   if (!so || !so.playing || !CLK.ac) return;
-  if (!document.body.contains(so.host)) { clkSoloStop(); return; }
-  const ac = CLK.ac, period = 60 / (so.bpm * so.speed) * (so.beatsPerBar === 6 ? 0.5 : 1);   // 6/8: eighth-note clicks
-  if (so.next < ac.currentTime) so.next = ac.currentTime + 0.05;
-  while (so.next < ac.currentTime + 0.15) {
-    clkClick(so.next, so.n % so.beatsPerBar === 0);
+  if (!document.body.contains(so.host)) { clkSoloCancel(so, 0); clkSoloStop(); return; }
+  const ac = CLK.ac, period = clkSoloPeriod(so);
+  while (so.next < ac.currentTime) { so.next += period; so.n++; }      // fell behind: skip, but stay on the beat grid
+  while (so.next < ac.currentTime + CLK_SOLO_AHEAD) {
+    so.queue.push({ when: so.next, n: so.n, src: clkClick(so.next, so.n % so.beatsPerBar === 0) });
     so.n++; so.next += period;
   }
+  so.queue = so.queue.filter((q) => q.when > ac.currentTime - 1);
 }
