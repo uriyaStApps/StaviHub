@@ -206,7 +206,7 @@ const clkSoloPeriod = (so) => 60 / (so.bpm * so.speed) * (so.beatsPerBar === 6 ?
 function clkSoloCancel(so, t) {
   const ac = CLK.ac, keep = [];
   for (const q of so.queue || []) {
-    if (q.when > Math.max(t, ac ? ac.currentTime + 0.005 : 0)) q.src.forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
+    if (q.when > Math.max(t, ac ? ac.currentTime + 0.005 : 0)) (q.src || []).forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
     else keep.push(q);
   }
   so.queue = keep;
