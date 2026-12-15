@@ -2,7 +2,14 @@
 // or the exact bar times of a transcribed song). Clicks are scheduled with Web Audio a little ahead of the video clock.
 // Also: metronome sound choice, song speed in 5% steps, a bigger video, and a metronome alone at the song's tempo.
 // Settings are remembered per device.
-const CLK = { ac: null, list: [], noise: null, solo: null };
+const CLK = { ac: null, list: [], noise: null, solo: null, players: [] };
+// Only one thing sounds at a time: a song that starts playing pauses every other song (their metronomes follow the
+// song, so they stop too) and stops the metronome-alone; starting the metronome-alone pauses all songs.
+function clkOnly(keep) {
+  CLK.players = CLK.players.filter((p) => { try { return document.body.contains(p.getIframe()); } catch (e) { return false; } });
+  for (const p of CLK.players) if (p !== keep) { try { const s = p.getPlayerState(); if (s === 1 || s === 3) p.pauseVideo(); } catch (e) {} }
+  if (keep && CLK.solo && CLK.solo.playing) CLK.solo.stop();
+}
 // The click's attack peaks 2.6 ms after it starts (measured against the drum attacks in the recordings), so it starts that much earlier.
 const CLK_ATTACK = 0.0026;
 const clkPref = (() => { try { return JSON.parse(localStorage.getItem("drum_clicker") || "{}"); } catch (e) { return {}; } })();
@@ -27,6 +34,11 @@ async function attachClicker(player, youtubeId, host, opts = {}) {
   let data = null;
   try { const r = await fetch(`beats/${youtubeId}.json?v=3`); if (r.ok) data = await r.json(); } catch (e) {}
   const st = { player, data, on: !!clkPref.on, next: 0, host, speed: 1 };
+  if (!CLK.players.includes(player)) {
+    CLK.players.push(player);
+    try { player.addEventListener("onStateChange", (ev) => { if (ev.data === 1) clkOnly(player); }); } catch (e) {}
+    try { if (player.getPlayerState() === 1) clkOnly(player); } catch (e) {}
+  }
   host.innerHTML = `${data
     ? `<button class="clk-on" type="button">🥁 מטרונום</button>
        <span class="clk-bpm" title="${data.source === "score" ? "לפי התווים" : "זוהה מהשיר"}">♩ ${Math.round(data.bpm)}</span>
@@ -168,8 +180,10 @@ function clkSolo(host, bpm) {
   host.onclick = (e) => e.stopPropagation();
   const go = host.querySelector(".solo-go");
   const paintBpm = () => { host.querySelector(".solo-bpm").textContent = `♩ ${Math.round(bpm * so.speed)}`; host.querySelector(".clk-spv").textContent = clkPct(so.speed); };
+  so.stop = () => { so.playing = false; go.textContent = "▶ התחל"; go.classList.remove("on"); };
   go.onclick = () => {
-    if (so.playing) { so.playing = false; go.textContent = "▶ התחל"; go.classList.remove("on"); return; }
+    if (so.playing) return so.stop();
+    clkOnly(null);
     const ac = clkAudio(); so.playing = true; so.n = 0; so.next = ac.currentTime + 0.1; go.textContent = "⏹ עצור"; go.classList.add("on");
   };
   host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { so.speed = clkStep(so.speed, Number(b.dataset.sp)); paintBpm(); });
@@ -177,7 +191,7 @@ function clkSolo(host, bpm) {
   host.querySelector("input[type=range]").oninput = (e) => { clkPref.vol = Number(e.target.value); clkSave(); };
   if (!CLK.soloTimer) CLK.soloTimer = setInterval(clkSoloTick, 25);
 }
-function clkSoloStop() { if (CLK.solo) CLK.solo.playing = false; CLK.solo = null; }
+function clkSoloStop() { if (CLK.solo) CLK.solo.stop?.(); CLK.solo = null; }
 function clkSoloTick() {
   const so = CLK.solo;
   if (!so || !so.playing || !CLK.ac) return;

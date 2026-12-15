@@ -65,7 +65,7 @@ function render() {
 
 // tempo of each song: detected from its YouTube audio (beats/index.json), else the BPM typed in the song form
 const songBpm = (s) => (state.bpms && state.bpms[ytId(s.youtube_url)]) || Number(s.bpm) || 0;
-fetch("beats/index.json?v=3").then((r) => r.ok ? r.json() : {}).then((m) => { state.bpms = m; if (state.songs?.length) renderSongs(); }).catch(() => {});
+fetch("beats/index.json?v=4").then((r) => r.ok ? r.json() : {}).then((m) => { state.bpms = m; if (state.songs?.length) renderSongs(); }).catch(() => {});
 $("clk-sound").innerHTML = Object.entries(CLK_SOUNDS).map(([k, v]) => `<option value="${k}"${k === clkPref.sound ? " selected" : ""}>${v}</option>`).join("");
 $("clk-sound").addEventListener("change", (e) => { clkPref.sound = e.target.value; clkSave(); clkPreview(clkPref.sound); });
 $("clk-try").addEventListener("click", () => clkPreview(clkPref.sound));
