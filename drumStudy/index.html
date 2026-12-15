@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="img/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
   <link rel="stylesheet" href="home.css?v=4">
 </head>
 <body>
@@ -51,7 +51,14 @@
         </div>
         <button class="btn primary" id="add-song">+ שיר חדש</button>
       </div>
+      <div class="clk-pick card">
+        <label for="clk-sound">🥁 צליל המטרונום</label>
+        <select id="clk-sound"></select>
+        <button type="button" class="btn" id="clk-try">▶ השמע</button>
+        <span class="muted">משמש בכל השירים: עם היוטיוב, בתווים, וב"מטרונום בלבד"</span>
+      </div>
       <div id="songs" class="grid"></div>
+      <div class="big-backdrop"></div>
     </section>
 
     <section id="view-files" hidden>
@@ -156,10 +163,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
   <script src="notation.js?v=12"></script>
-  <script src="clicker.js?v=2"></script>
-  <script src="playalong.js?v=13"></script>
+  <script src="clicker.js?v=3"></script>
+  <script src="playalong.js?v=14"></script>
   <script src="home.js?v=6"></script>
   <script src="seed_songs.js?v=1"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

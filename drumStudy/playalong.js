@@ -44,7 +44,6 @@ async function startPlayAlong(page, data) {
         <button class="pa-b" data-pa="next" title="תיבה קדימה">⏭</button>
       </div>
       <div class="pa-row">
-        <label>מהירות <select id="pa-rate"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
         <label class="pa-chk"><input type="checkbox" id="pa-follow" checked> גלילה אוטומטית</label>
 
       </div>
@@ -91,7 +90,6 @@ async function startPlayAlong(page, data) {
       try { localStorage.setItem(paKey(data), String(pa.nudge)); } catch (err) {}
     }
   };
-  $("pa-rate").onchange = (e) => pa.player?.setPlaybackRate?.(Number(e.target.value));
   $("pa-follow").onchange = (e) => { pa.follow = e.target.checked; };
   pa.names = true;  // on by default; turned off only if the user switched it off
   try { if (localStorage.getItem("drum_pa_names") === "0") pa.names = false; } catch (e) {}

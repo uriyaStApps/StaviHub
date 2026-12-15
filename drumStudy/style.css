@@ -217,3 +217,28 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(245, 165, 74
 .clk-v { display: flex; align-items: center; gap: 6px; }
 .clk-v input[type=range] { width: 90px; padding: 0; accent-color: var(--amber); border: 0; background: none; direction: ltr; }
 .clk-none { font-size: 12px; }
+
+/* metronome sound picker (top of Songs) */
+.clk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; margin-bottom: 14px; }
+.clk-pick label { font-weight: 700; }
+.clk-pick select { font: 15px Heebo, sans-serif; padding: 6px 10px; border-radius: 10px; width: auto; flex: 0 0 auto; }
+.clk-pick .btn { flex: 0 0 auto; }
+/* song speed -5% / +5% */
+.clk-sp { display: inline-flex; align-items: center; gap: 6px; }
+.clk-pm { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: var(--ink); font: 700 18px/1 Heebo, sans-serif; cursor: pointer; }
+.clk-pm:hover { border-color: var(--amber); }
+.clk-spv { color: #fff; min-width: 44px; text-align: center; direction: ltr; }
+.clk-big { font: 700 13px Heebo, sans-serif; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: var(--ink); cursor: pointer; margin-inline-start: auto; }
+.clk-big:hover { border-color: var(--amber); }
+/* bigger video: the card is lifted over the page (the player keeps playing) */
+.big-backdrop { display: none; }
+body.has-big .big-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .8); z-index: 59; }
+.song.big { position: fixed; z-index: 60; top: 2vh; left: 50%; translate: -50% 0; width: min(96vw, calc((92vh - 120px) * 16 / 9)); max-height: 96vh; overflow: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, .7); }
+.song.big .clk { font-size: 15px; }
+/* metronome alone */
+.solo-btn { font: 700 13px Heebo, sans-serif; padding: 5px 10px; border-radius: 10px; border: 1px solid #8fd18f; background: rgba(143, 209, 143, .12); color: #c9f0c9; cursor: pointer; }
+.solo-btn:hover { background: rgba(143, 209, 143, .25); }
+.solo { border-radius: 10px; border: 1px solid var(--line); }
+.solo-go { font: 700 14px Heebo, sans-serif; padding: 6px 14px; border-radius: 10px; border: 1px solid #8fd18f; background: rgba(143, 209, 143, .12); color: #c9f0c9; cursor: pointer; }
+.solo-go.on { background: #5fbf6a; color: #08200b; }
+.solo select { font: 14px Heebo, sans-serif; padding: 3px 6px; border-radius: 8px; }

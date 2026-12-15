@@ -63,6 +63,13 @@ function render() {
   if (state.tab === "home") renderHome(); else if (state.tab === "songs") renderSongs(); else renderFiles();
 }
 
+// tempo of each song: detected from its YouTube audio (beats/index.json), else the BPM typed in the song form
+const songBpm = (s) => (state.bpms && state.bpms[ytId(s.youtube_url)]) || Number(s.bpm) || 0;
+fetch("beats/index.json?v=3").then((r) => r.ok ? r.json() : {}).then((m) => { state.bpms = m; if (state.songs?.length) renderSongs(); }).catch(() => {});
+$("clk-sound").innerHTML = Object.entries(CLK_SOUNDS).map(([k, v]) => `<option value="${k}"${k === clkPref.sound ? " selected" : ""}>${v}</option>`).join("");
+$("clk-sound").addEventListener("change", (e) => { clkPref.sound = e.target.value; clkSave(); clkPreview(clkPref.sound); });
+$("clk-try").addEventListener("click", () => clkPreview(clkPref.sound));
+
 function renderSongs() {
   const q = state.q.trim().toLowerCase();
   const list = state.songs.filter((s) => (!state.st || s.status === state.st)
@@ -91,9 +98,11 @@ function renderSongs() {
         <div class="meta">
           <span class="pill st-${s.status}">${STATUS[s.status] || s.status}</span>
           ${s.bpm ? `<span class="bpm">♩ = ${s.bpm}</span>` : ""}
+          ${songBpm(s) ? `<button class="solo-btn" data-solo="${s.id}" title="מטרונום בקצב המקורי של השיר, בלי יוטיוב">🥁 מטרונום בלבד ♩ ${Math.round(songBpm(s))}</button>` : ""}
           ${s.youtube_url && !id ? `<a href="${esc(s.youtube_url)}" target="_blank" rel="noopener" class="link-btn">קישור</a>` : ""}
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
+        <div class="solo clk" hidden></div>
         ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
         ${(() => { const pf = files.find((f) => PLAYALONG_FILES.has(notationForFile(f))); return pf ? `<button class="pa-card" data-paplay="${pf.id}">🥁 נגן עם היוטיוב והתווים</button>` : ""; })()}
         ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
@@ -441,6 +450,8 @@ document.addEventListener("click", async (e) => {
     rp.closest(".rec").innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}"></audio>`;
     return;
   }
+  const solo = t.closest("[data-solo]");
+  if (solo) { const s = songById(Number(solo.dataset.solo)); clkSolo(solo.closest(".song").querySelector(".solo"), songBpm(s)); return; }
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
     const s = songById(Number(play.dataset.play));
@@ -459,7 +470,7 @@ document.addEventListener("click", async (e) => {
     new YT.Player(`yt-card-${s.id}`, {
       videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 1, rel: 0, playsinline: 1, start: start || 0 },
-      events: { onReady: (ev) => { ev.target.playVideo(); attachClicker(ev.target, id, ctl); } },
+      events: { onReady: (ev) => { ev.target.playVideo(); attachClicker(ev.target, id, ctl, { card: play.closest(".song") }); } },
     });
   }
 });
