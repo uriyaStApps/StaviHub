@@ -13,7 +13,7 @@ if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
 if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same, 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "אחיד – טה טה טה טה", 2: "טה טו (2)", 3: "טה טו טו (3)", 4: "טה טו טו טו (4)", 5: "טה טו טו טו טו (5)", 6: "טה טו טו טו טו טו (6)", 7: "טה טו טו טו טו טו טו (7)" };
+const CLK_METERS = { 0: "ללא הדגשה", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
 const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
 // choose the type anywhere: every picker on the page follows
 function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }

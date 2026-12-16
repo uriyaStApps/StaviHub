@@ -74,7 +74,7 @@ $("clk-meter").addEventListener("change", (e) => { clkSetMeter(e.target.value); 
 
 function renderSongs() {
   const q = state.q.trim().toLowerCase();
-  const list = state.songs.filter((s) => (!state.st || s.status === state.st)
+  const list = state.songs.filter((s) => (!state.st || q || s.status === state.st)   // a search looks in all songs
     && (!q || `${s.title} ${s.artist || ""} ${s.notes || ""}`.toLowerCase().includes(q)));
   if (!list.length) {
     $("songs").innerHTML = `<div class="empty card" style="grid-column:1/-1">${state.songs.length ? "לא נמצאו שירים" : "עדיין אין שירים. לחצו על <b>+ שיר חדש</b> כדי להוסיף את הראשון 🥁"}</div>`;
