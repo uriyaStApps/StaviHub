@@ -415,7 +415,7 @@ async function openNotation(f, play = false) {
   }
   return true;
 }
-const NOTATION_VERSION = 5;
+const NOTATION_VERSION = 6;
 $("nt-dlg").addEventListener("close", () => stopPlayAlong());
 
 // ---------- global clicks ----------
