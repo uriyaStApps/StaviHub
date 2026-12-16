@@ -69,6 +69,8 @@ fetch("beats/index.json?v=4").then((r) => r.ok ? r.json() : {}).then((m) => { st
 $("clk-sound").innerHTML = Object.entries(CLK_SOUNDS).map(([k, v]) => `<option value="${k}"${k === clkPref.sound ? " selected" : ""}>${v}</option>`).join("");
 $("clk-sound").addEventListener("change", (e) => { clkPref.sound = e.target.value; clkSave(); clkPreview(clkPref.sound); });
 $("clk-try").addEventListener("click", () => clkPreview(clkPref.sound));
+$("clk-meter").innerHTML = Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
+$("clk-meter").addEventListener("change", (e) => { clkPref.meter = Number(e.target.value); clkSave(); clkPreview(clkPref.sound); });
 
 function renderSongs() {
   const q = state.q.trim().toLowerCase();

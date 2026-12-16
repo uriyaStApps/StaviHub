@@ -12,6 +12,10 @@ const clkSave = () => { try { localStorage.setItem("drum_clicker", JSON.stringif
 if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
+if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same, 4 = accent 1 of 4, 3 = accent 1 of 3
+const CLK_METERS = { 0: "אחיד – כל הפעמות אותו צליל (טה טה טה טה)", 4: "הדגשה ב-1 מתוך 4 (טה טו טו טו)", 3: "הדגשה ב-1 מתוך 3 (טה טו טו)" };
+// accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)
+const clkAccent = (n, down) => clkPref.meter ? n % clkPref.meter === 0 : false;
 delete clkPref.on;   // never starts by itself
 const CLK_SOUNDS = { click: "קליק", wood: "בלוק עץ", stick: "מקל על החישוק", hat: "היי-האט", cow: "פעמון (קאובל)", beep: "צפצוף" };
 const CLK_MIN = 0.5, CLK_MAX = 1.25, CLK_AHEAD = 0.5;
@@ -137,40 +141,46 @@ function clkTick() {
       if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 1000; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
     }
     if (!m.on || !CLK.ac) continue;
-    const ac = CLK.ac;
-    let synced = playing && m.data && m.data.beats.length;
-    if (synced && m.mode !== "sync") {          // song intro without beats yet: keep ticking freely until the first beat is near
-      const i = m.data.beats.findIndex((b) => b >= pos + 0.02);
-      if (i < 0 || m.data.beats[i] - pos > 1.6 * 60 / (m.bpm || 100)) synced = false;
+    const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
+    const canSync = playing && m.data && m.data.beats.length, beats = canSync ? m.data.beats : null;
+    const whenNow = canSync ? clkOutTime(ac, now + cal * 1000, now) : 0;     // the moment the song is heard at `pos`
+    if (m.mode === "sync" && (!canSync || m.next >= beats.length)) {        // video paused / sought / ended: keep going at the same tempo
+      mtCancel(m, ac.currentTime + 0.004);
+      const last = mtLast(m); m.nextFree = last ? last.when + mtPeriod(m) : ac.currentTime + 0.05; m.mode = "free";
     }
-    if (synced) {
-      const beats = m.data.beats, period = mtPeriod(m);
-      if (m.mode !== "sync" || !m.next) {
-        // slide from the free ticking onto the song's beats: drop free clicks not yet sounding, no gap, no double click
-        mtCancel(m, ac.currentTime + 0.004);
-        m.next = beats.findIndex((b) => b >= pos + 0.02); if (m.next < 0) m.next = beats.length;
-        m.mode = "sync";
-      }
-      const cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
+    if (m.mode === "free" && canSync && !mtLast(m)) {                     // switched on while the video plays: start right on its beats
+      m.next = beats.findIndex((b) => b >= pos + 0.03); if (m.next < 0) m.next = beats.length; else m.mode = "sync";
+    }
+    if (m.mode === "sync") {
+      const period = mtPeriod(m);
       while (m.next < beats.length && beats[m.next] <= pos + 0.15 * rate) {
-        const b = beats[m.next++], when = clkOutTime(ac, now + ((b - pos) / rate + cal) * 1000, now);
+        const b = beats[m.next++], when = whenNow + (b - pos) / rate;
         if (when < ac.currentTime) continue;
         const last = mtLast(m);
-        if (last && when - last.when < 0.55 * period / rate * m.speed) continue;           // too close to the click just played
-        mtPlay(m, when, m.down ? m.down.has(b.toFixed(3)) : false);
+        if (last && when - last.when < 0.55 * period) continue;           // too close to the click just played
+        mtPlay(m, when, clkAccent(m.n)); m.n++;
       }
-      if (m.next >= beats.length) m.mode = "free";
     } else {
-      if (m.mode !== "free") {                       // video paused / sought / ended: keep going at the same tempo
-        mtCancel(m, ac.currentTime + 0.004);
-        const last = mtLast(m); m.nextFree = last ? last.when + mtPeriod(m) : ac.currentTime + 0.05; m.n = 1; m.mode = "free";
-      }
       if (!m.bpm) continue;
       const period = mtPeriod(m);
       while (m.nextFree < ac.currentTime) { m.nextFree += period; m.n++; }   // fell behind: stay on the grid
-      // while a video is starting, plan only a little ahead so the switch onto the song's beats is quick
+      // while a video plays, plan only a little ahead so the metronome can follow it
       const ahead = m.player ? 0.2 : CLK_AHEAD;
-      while (m.nextFree < ac.currentTime + ahead) { mtPlay(m, m.nextFree, m.n % 4 === 0); m.n++; m.nextFree += period; }
+      while (m.nextFree < ac.currentTime + ahead) {
+        if (canSync) {
+          // slide onto the song's beat: move each click at most 12% of a beat toward the nearest song beat, then lock on
+          const sp = pos + (m.nextFree - whenNow) * rate;
+          let j = beats.findIndex((b) => b >= sp); if (j < 0) j = beats.length - 1;
+          if (j > 0 && sp - beats[j - 1] < beats[j] - sp) j--;
+          const songBeat = 60 / (m.bpm || 100);
+          if (Math.abs(beats[j] - sp) < 0.6 * songBeat) {                  // (in a long intro without beats: just keep the tempo)
+            const e = (whenNow + (beats[j] - pos) / rate) - m.nextFree;
+            if (Math.abs(e) < 0.004) { m.mode = "sync"; m.next = j; break; }
+            m.nextFree += Math.max(-0.12 * period, Math.min(0.12 * period, e));
+          }
+        }
+        mtPlay(m, m.nextFree, clkAccent(m.n)); m.n++; m.nextFree += period;
+      }
     }
     m.queue = m.queue.filter((q) => q.when > ac.currentTime - 2);
   }
@@ -223,14 +233,9 @@ function clkClick(when, accent, sound) {
   } else { const g = clkEnv(ac, when, v * (accent ? 0.5 : 0.32), 0.043); clkTone(ac, when, "square", accent ? 1600 : 1050, g, 0.06); }
   return clkSrc;
 }
-// hear the chosen sound: one bar, accent first
-function clkPreview(sound) {
-  const ac = clkAudio(), t = ac.currentTime + 0.08;
-  for (let i = 0; i < 4; i++) clkClick(t + i * 0.42, i === 0, sound);
-}
 
-// hear the chosen sound: one bar, accent first
+// hear the chosen sound and type: two bars
 function clkPreview(sound) {
-  const ac = clkAudio(), t = ac.currentTime + 0.08;
-  for (let i = 0; i < 4; i++) clkClick(t + i * 0.42, i === 0, sound);
+  const ac = clkAudio(), t = ac.currentTime + 0.08, k = clkPref.meter || 4;
+  for (let i = 0; i < 2 * k; i++) clkClick(t + i * 0.42, clkAccent(i, null), sound);
 }
