@@ -100,7 +100,7 @@ async function startPlayAlong(page, data) {
   pa.player = new YT.Player("pa-yt", {
     videoId: data.sync.youtube, width: "100%", height: "100%",
     playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-    events: { onReady: (ev) => { pa.isReady = true; attachClicker(ev.target, data.sync.youtube, $("pa-clk")); }, onStateChange: (ev) => { const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
+    events: { onReady: (ev) => { pa.isReady = true; mtAttachPlayer(mtCreate($("pa-clk"), { youtubeId: data.sync.youtube }), ev.target); }, onStateChange: (ev) => { const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
   });
   const tick = () => { pa.raf = requestAnimationFrame(tick); try { paFrame(); } catch (e) { /* player not ready yet */ } };
   pa.raf = requestAnimationFrame(tick);

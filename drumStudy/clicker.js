@@ -1,15 +1,10 @@
-// Metronome synced to a YouTube player: beat times come from beats/<youtubeId>.json (tempo detected from the song's audio,
-// or the exact bar times of a transcribed song). Clicks are scheduled with Web Audio a little ahead of the video clock.
-// Also: metronome sound choice, song speed in 5% steps, a bigger video, and a metronome alone at the song's tempo.
-// Settings are remembered per device.
-const CLK = { ac: null, list: [], noise: null, solo: null, players: [] };
-// Only one thing sounds at a time: a song that starts playing pauses every other song (their metronomes follow the
-// song, so they stop too) and stops the metronome-alone; starting the metronome-alone pauses all songs.
-function clkOnly(keep) {
-  CLK.players = CLK.players.filter((p) => { try { return document.body.contains(p.getIframe()); } catch (e) { return false; } });
-  for (const p of CLK.players) if (p !== keep) { try { const s = p.getPlayerState(); if (s === 1 || s === 3) p.pauseVideo(); } catch (e) {} }
-  if (keep && CLK.solo && CLK.solo.playing) CLK.solo.stop();
-}
+// One metronome per song. Off / on with one button.
+//  - YouTube not playing: it ticks at the song's own tempo.
+//  - YouTube playing: it locks onto the song's real beats (beats/<youtubeId>.json, measured to the drum attacks),
+//    without stopping - it keeps ticking while the video starts and slides onto the song's beat.
+//  - YouTube paused: it keeps going at the same tempo from the last beat.
+// One speed control for both (YouTube plays at that speed too). Settings are remembered per device.
+const CLK = { ac: null, list: [], noise: null };
 // The click's attack peaks 2.6 ms after it starts (measured against the drum attacks in the recordings), so it starts that much earlier.
 const CLK_ATTACK = 0.0026;
 const clkPref = (() => { try { return JSON.parse(localStorage.getItem("drum_clicker") || "{}"); } catch (e) { return {}; } })();
@@ -17,70 +12,168 @@ const clkSave = () => { try { localStorage.setItem("drum_clicker", JSON.stringif
 if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
+delete clkPref.on;   // never starts by itself
 const CLK_SOUNDS = { click: "קליק", wood: "בלוק עץ", stick: "מקל על החישוק", hat: "היי-האט", cow: "פעמון (קאובל)", beep: "צפצוף" };
-const CLK_MIN = 0.5, CLK_MAX = 1.25;
+const CLK_MIN = 0.5, CLK_MAX = 1.25, CLK_AHEAD = 0.5;
 const clkPct = (r) => `${Math.round(r * 100)}%`;
-
-function clkSpeedHtml(r) {
-  return `<span class="clk-sp" title="מהירות השיר">מהירות
-    <button type="button" class="clk-pm" data-sp="-1" aria-label="האט ב-5%">−</button>
-    <b class="clk-spv">${clkPct(r)}</b>
-    <button type="button" class="clk-pm" data-sp="1" aria-label="האץ ב-5%">+</button></span>`;
-}
 const clkStep = (r, d) => Math.min(CLK_MAX, Math.max(CLK_MIN, Math.round((r + d * 0.05) * 20) / 20));
 
-// opts.card: the song card, so the video can be made bigger on the page
-async function attachClicker(player, youtubeId, host, opts = {}) {
-  let data = null;
-  try { const r = await fetch(`beats/${youtubeId}.json?v=3`); if (r.ok) data = await r.json(); } catch (e) {}
-  const st = { player, data, on: !!clkPref.on, next: 0, host, speed: 1 };
-  if (!CLK.players.includes(player)) {
-    CLK.players.push(player);
-    try { player.addEventListener("onStateChange", (ev) => { if (ev.data === 1) clkOnly(player); }); } catch (e) {}
-    try { if (player.getPlayerState() === 1) clkOnly(player); } catch (e) {}
-  }
-  host.innerHTML = `${data
-    ? `<button class="clk-on" type="button">🥁 מטרונום</button>
-       <span class="clk-bpm" title="${data.source === "score" ? "לפי התווים" : "זוהה מהשיר"}">♩ ${Math.round(data.bpm)}</span>
-       <label class="clk-v">מטרונום <input type="range" min="0" max="100" value="${clkPref.vol}" data-clk="vol"></label>`
-    : `<span class="clk-none">אין עדיין קצב מזוהה לשיר הזה</span>`}
-    <label class="clk-v">יוטיוב <input type="range" min="0" max="100" value="${clkPref.yt}" data-clk="yt"></label>
-    ${clkSpeedHtml(1)}
-    ${opts.card ? `<button type="button" class="clk-big">⛶ הגדל</button>` : ""}`;
-  host.onclick = (e) => e.stopPropagation();
-  host.querySelectorAll("input[type=range]").forEach((el) => {
-    el.oninput = () => { clkPref[el.dataset.clk] = Number(el.value); clkSave(); if (el.dataset.clk === "yt") clkYtVolume(st); };
-  });
-  const bpmEl = host.querySelector(".clk-bpm");
-  host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => {
-    st.speed = clkStep(st.speed, Number(b.dataset.sp));
-    try { player.setPlaybackRate(st.speed); } catch (e) {}
-    host.querySelector(".clk-spv").textContent = clkPct(st.speed);
-    if (bpmEl) bpmEl.textContent = `♩ ${Math.round(data.bpm * st.speed)}`;
-  });
-  const big = host.querySelector(".clk-big");
-  if (big) big.onclick = () => clkBig(opts.card, big);
-  clkYtVolume(st);
-  if (!data) return st;
-  const btn = host.querySelector(".clk-on");
-  const paint = () => { btn.classList.toggle("on", st.on); btn.textContent = st.on ? "🥁 מטרונום: פועל" : "🥁 מטרונום: כבוי"; };
-  paint();
-  btn.onclick = () => { st.on = !st.on; clkPref.on = st.on; clkSave(); st.next = 0; clkAudio(); paint(); };
-  CLK.list.push(st);
-  if (!CLK.timer) CLK.timer = setInterval(clkTick, 25);
-  return st;
-}
-function clkYtVolume(st) { try { st.player.setVolume?.(clkPref.yt); } catch (e) {} }
 function clkAudio() {
   if (!CLK.ac) {
     CLK.ac = new (window.AudioContext || window.webkitAudioContext)();
-    // phones suspend/interrupt Web Audio when a video starts: bring it straight back while a metronome is running
-    CLK.ac.onstatechange = () => { if (CLK.ac.state !== "running" && ((CLK.solo && CLK.solo.playing) || CLK.list.some((x) => x.on))) CLK.ac.resume().catch(() => {}); };
+    CLK.ac.onstatechange = () => { if (CLK.ac.state !== "running" && CLK.list.some((m) => m.on)) CLK.ac.resume().catch(() => {}); };
   }
   if (CLK.ac.state !== "running") CLK.ac.resume().catch(() => {});
   return CLK.ac;
 }
-function detachClicker(st) { CLK.list = CLK.list.filter((x) => x !== st); }
+
+// Create the metronome of one song inside `host`.  opts: { youtubeId, bpm, card }
+function mtCreate(host, opts) {
+  const m = { host, youtubeId: opts.youtubeId, bpm: opts.bpm || 0, card: opts.card, data: null, player: null,
+              on: false, speed: 1, queue: [], mode: "free", nextFree: 0, n: 0, next: 0, offs: null };
+  host.classList.add("clk", "mt");
+  host.innerHTML = `<button type="button" class="clk-on">🥁 מטרונום: כבוי</button>
+    <span class="clk-bpm">${m.bpm ? `♩ ${Math.round(m.bpm)}` : ""}</span>
+    <span class="clk-sp" title="מהירות (גם של היוטיוב)">מהירות
+      <button type="button" class="clk-pm" data-sp="-1" aria-label="האט ב-5%">−</button>
+      <b class="clk-spv">100%</b>
+      <button type="button" class="clk-pm" data-sp="1" aria-label="האץ ב-5%">+</button></span>
+    <label class="clk-v">מטרונום <input type="range" min="0" max="100" value="${clkPref.vol}" data-clk="vol"></label>
+    <label class="clk-v mt-yt" hidden>יוטיוב <input type="range" min="0" max="100" value="${clkPref.yt}" data-clk="yt"></label>
+    <button type="button" class="clk-big" hidden>⛶ הגדל</button>`;
+  host.onclick = (e) => e.stopPropagation();
+  m.btn = host.querySelector(".clk-on");
+  m.btn.onclick = () => mtToggle(m);
+  host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => mtSpeed(m, clkStep(m.speed, Number(b.dataset.sp))));
+  host.querySelectorAll("input[type=range]").forEach((el) => el.oninput = () => {
+    clkPref[el.dataset.clk] = Number(el.value); clkSave();
+    if (el.dataset.clk === "yt") try { m.player?.setVolume(clkPref.yt); } catch (e) {}
+  });
+  host.querySelector(".clk-big").onclick = (e) => clkBig(m.card, e.currentTarget);
+  if (!m.bpm && !m.youtubeId) m.btn.disabled = true;
+  if (m.youtubeId) mtLoad(m);
+  CLK.list.push(m);
+  if (!CLK.timer) CLK.timer = setInterval(clkTick, 25);
+  return m;
+}
+async function mtLoad(m) {
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=3`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  if (m.data) {
+    if (!m.bpm) m.bpm = m.data.bpm;
+    if (m.data.downbeats) m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
+    mtPaint(m);
+  }
+}
+// the song's YouTube player is ready: the metronome follows it from now on
+function mtAttachPlayer(m, player) {
+  m.player = player;
+  m.host.querySelector(".mt-yt").hidden = false;
+  if (m.card) m.host.querySelector(".clk-big").hidden = false;
+  try { player.setVolume(clkPref.yt); if (m.speed !== 1) player.setPlaybackRate(m.speed); } catch (e) {}
+}
+function mtPaint(m) {
+  m.btn.classList.toggle("on", m.on); m.btn.textContent = m.on ? "🥁 מטרונום: פועל" : "🥁 מטרונום: כבוי";
+  m.host.querySelector(".clk-bpm").textContent = m.bpm ? `♩ ${Math.round(m.bpm * m.speed)}` : "";
+  m.host.querySelector(".clk-spv").textContent = clkPct(m.speed);
+}
+function mtToggle(m) {
+  const ac = clkAudio();
+  if (m.on) { m.on = false; mtCancel(m, 0); mtPaint(m); return; }
+  CLK.list.forEach((o) => { if (o !== m && o.on) { o.on = false; mtCancel(o, 0); mtPaint(o); } });   // one metronome at a time
+  m.on = true; m.mode = "free"; m.n = 0; m.nextFree = ac.currentTime + 0.08; m.queue = []; m.next = 0;
+  mtPaint(m);
+}
+function mtSpeed(m, r) {
+  m.speed = r;
+  try { m.player?.setPlaybackRate(r); } catch (e) {}
+  mtPaint(m);
+  if (m.on && m.mode === "free") mtReplanFree(m);
+}
+function mtCancel(m, after) {
+  const ac = CLK.ac, keep = [], t = Math.max(after || 0, ac ? ac.currentTime + 0.004 : 0);
+  for (const q of m.queue) {
+    if (q.when > t) (q.src || []).forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
+    else keep.push(q);
+  }
+  m.queue = keep;
+}
+const mtLast = (m) => m.queue.length ? m.queue[m.queue.length - 1] : null;
+const mtPeriod = (m) => 60 / ((m.bpm || 100) * m.speed);
+// tempo changed while ticking freely: keep what is already sounding, continue from the next beat
+function mtReplanFree(m) {
+  const ac = CLK.ac; mtCancel(m, ac.currentTime + 0.004);
+  const last = mtLast(m);
+  m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
+}
+function mtPlay(m, when, accent) { m.queue.push({ when, src: clkClick(when, accent) }); }
+
+// YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
+// "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
+function clkSongClock(m, yt, rate, now) {
+  const off = yt - rate * now / 1000;
+  if (m.offs && m.offs.length && Math.abs(off - clkMedian(m.offs)) > 0.08) m.offs = null;   // seek / stall -> restart
+  if (!m.offs) m.since = now;
+  m.offs = m.offs || []; m.offs.push(off); if (m.offs.length > 40) m.offs.shift();
+  return clkMedian(m.offs);
+}
+function clkMedian(a) { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }
+function clkOutTime(ac, heardPerf, now) {
+  const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
+  return ts && ts.performanceTime > 0 ? ts.contextTime + (heardPerf - ts.performanceTime) / 1000
+                                      : ac.currentTime + (heardPerf - now) / 1000 - (ac.outputLatency || ac.baseLatency || 0);
+}
+
+function clkTick() {
+  for (const m of CLK.list.slice()) {
+    if (!document.body.contains(m.host)) { mtCancel(m, 0); CLK.list = CLK.list.filter((x) => x !== m); continue; }
+    const now = performance.now();
+    // follow the video clock whenever it plays (also while the metronome is off, so switching on is instant)
+    let playing = false, pos = 0, rate = 1;
+    if (m.player) {
+      let state, yt;
+      try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
+      if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
+      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 1000; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
+    }
+    if (!m.on || !CLK.ac) continue;
+    const ac = CLK.ac;
+    let synced = playing && m.data && m.data.beats.length;
+    if (synced && m.mode !== "sync") {          // song intro without beats yet: keep ticking freely until the first beat is near
+      const i = m.data.beats.findIndex((b) => b >= pos + 0.02);
+      if (i < 0 || m.data.beats[i] - pos > 1.6 * 60 / (m.bpm || 100)) synced = false;
+    }
+    if (synced) {
+      const beats = m.data.beats, period = mtPeriod(m);
+      if (m.mode !== "sync" || !m.next) {
+        // slide from the free ticking onto the song's beats: drop free clicks not yet sounding, no gap, no double click
+        mtCancel(m, ac.currentTime + 0.004);
+        m.next = beats.findIndex((b) => b >= pos + 0.02); if (m.next < 0) m.next = beats.length;
+        m.mode = "sync";
+      }
+      const cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
+      while (m.next < beats.length && beats[m.next] <= pos + 0.15 * rate) {
+        const b = beats[m.next++], when = clkOutTime(ac, now + ((b - pos) / rate + cal) * 1000, now);
+        if (when < ac.currentTime) continue;
+        const last = mtLast(m);
+        if (last && when - last.when < 0.55 * period / rate * m.speed) continue;           // too close to the click just played
+        mtPlay(m, when, m.down ? m.down.has(b.toFixed(3)) : false);
+      }
+      if (m.next >= beats.length) m.mode = "free";
+    } else {
+      if (m.mode !== "free") {                       // video paused / sought / ended: keep going at the same tempo
+        mtCancel(m, ac.currentTime + 0.004);
+        const last = mtLast(m); m.nextFree = last ? last.when + mtPeriod(m) : ac.currentTime + 0.05; m.n = 1; m.mode = "free";
+      }
+      if (!m.bpm) continue;
+      const period = mtPeriod(m);
+      while (m.nextFree < ac.currentTime) { m.nextFree += period; m.n++; }   // fell behind: stay on the grid
+      // while a video is starting, plan only a little ahead so the switch onto the song's beats is quick
+      const ahead = m.player ? 0.2 : CLK_AHEAD;
+      while (m.nextFree < ac.currentTime + ahead) { mtPlay(m, m.nextFree, m.n % 4 === 0); m.n++; m.nextFree += period; }
+    }
+    m.queue = m.queue.filter((q) => q.when > ac.currentTime - 2);
+  }
+}
 
 // Bigger video on the page (the card itself is lifted over the page, so the player keeps playing)
 function clkBig(card, btn) {
@@ -91,46 +184,6 @@ function clkBig(card, btn) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".song.big")) { const b = document.querySelector(".song.big .clk-big"); if (b) clkBig(b.closest(".song"), b); } });
 document.addEventListener("click", (e) => { if (e.target.classList?.contains("big-backdrop")) { const b = document.querySelector(".song.big .clk-big"); if (b) clkBig(b.closest(".song"), b); } });
-
-// Timing. YouTube's getCurrentTime() is jittery (it is relayed from the iframe by messages), so we keep a smoothed
-// "song position = rate * performance.now() + offset" clock: the median offset of the last ~1 s of readings, reset on a seek.
-// Clicks are placed with AudioContext.getOutputTimestamp(), so Web Audio's own output latency is taken into account and
-// the click is heard at the moment the song reaches the beat. clkPref.cal (ms) is a fine-tune for unusual devices.
-function clkSongClock(st, yt, rate, now) {
-  const off = yt - rate * now / 1000;
-  if (st.offs && st.offs.length && Math.abs(off - clkMedian(st.offs)) > 0.08) st.offs = null;   // seek / stall -> restart
-  if (!st.offs) st.since = now;
-  (st.offs = st.offs || []).push(off); if (st.offs.length > 40) st.offs.shift();
-  return clkMedian(st.offs);
-}
-function clkMedian(a) { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }
-function clkOutTime(ac, heardPerf, now) {
-  const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
-  return ts && ts.performanceTime > 0 ? ts.contextTime + (heardPerf - ts.performanceTime) / 1000
-                                      : ac.currentTime + (heardPerf - now) / 1000 - (ac.outputLatency || ac.baseLatency || 0);
-}
-function clkTick() {
-  for (const st of CLK.list) {
-    if (!st.on || !st.data) continue;
-    let state, yt, rate;
-    try { state = st.player.getPlayerState(); yt = st.player.getCurrentTime(); rate = st.player.getPlaybackRate?.() || 1; } catch (e) { continue; }
-    if (!document.body.contains(st.host)) { detachClicker(st); continue; }
-    if (state !== 1 || rate !== st.rate) { st.next = 0; st.offs = null; st.rate = rate; if (state !== 1) continue; }
-    const ac = clkAudio(), now = performance.now(), beats = st.data.beats;
-    const off = clkSongClock(st, yt, rate, now), pos = rate * now / 1000 + off;          // smoothed song position now
-    if (!st.next || st.off == null || Math.abs(off - st.off) > 0.08) { st.next = beats.findIndex((b) => b >= pos + 0.02); if (st.next < 0) st.next = beats.length; }
-    st.off = off;
-    if (now - st.since < 1000 || ac.currentTime < 0.5) continue;                              // 1 s after play/seek for the clock to settle
-    const cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
-    if (!st.down && st.data.downbeats) st.down = new Set(st.data.downbeats.map((x) => x.toFixed(3)));
-    while (st.next < beats.length && beats[st.next] <= pos + 0.15 * rate) {
-      const b = beats[st.next++];
-      const when = clkOutTime(ac, now + ((b - pos) / rate + cal) * 1000, now);             // heard when the song reaches beat b
-      if (when < ac.currentTime) continue;                                                     // too late to play it on time: skip
-      clkClick(when, st.down ? st.down.has(b.toFixed(3)) : false);
-    }
-  }
-}
 
 // ---------- sounds (all start with the same 2 ms rise, so the timing compensation fits every one) ----------
 function clkNoise(ac) {
@@ -175,61 +228,8 @@ function clkPreview(sound) {
   for (let i = 0; i < 4; i++) clkClick(t + i * 0.42, i === 0, sound);
 }
 
-// ---------- metronome alone, at the song's tempo (no YouTube) ----------
-function clkSolo(host, bpm) {
-  if (CLK.solo && CLK.solo.host === host) { clkSoloStop(); host.innerHTML = ""; host.hidden = true; return; }
-  clkSoloStop();
-  document.querySelectorAll(".solo").forEach((h) => { h.innerHTML = ""; h.hidden = true; });
-  const so = { host, bpm, speed: 1, playing: false, n: 0, next: 0, beatsPerBar: 4 };
-  CLK.solo = so; host.hidden = false;
-  host.innerHTML = `<button type="button" class="solo-go">▶ התחל</button>
-    <span class="clk-bpm solo-bpm">♩ ${Math.round(bpm)}</span>
-    ${clkSpeedHtml(1)}
-    <label class="clk-v">משקל <select class="solo-bar"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option><option value="2">2/4</option></select></label>
-    <label class="clk-v">עוצמה <input type="range" min="0" max="100" value="${clkPref.vol}" data-clk="vol"></label>`;
-  host.onclick = (e) => e.stopPropagation();
-  const go = host.querySelector(".solo-go");
-  const paintBpm = () => { host.querySelector(".solo-bpm").textContent = `♩ ${Math.round(bpm * so.speed)}`; host.querySelector(".clk-spv").textContent = clkPct(so.speed); };
-  so.stop = () => { so.playing = false; go.textContent = "▶ התחל"; go.classList.remove("on"); };
-  go.onclick = () => {
-    if (so.playing) { so.playing = false; clkSoloCancel(so, 0); go.textContent = "▶ התחל"; go.classList.remove("on"); return; }
-    const ac = clkAudio(); so.playing = true; so.n = 0; so.next = ac.currentTime + 0.1; so.queue = []; go.textContent = "⏹ עצור"; go.classList.add("on");
-  };
-  host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { so.speed = clkStep(so.speed, Number(b.dataset.sp)); paintBpm(); clkSoloReplan(so); });
-  host.querySelector(".solo-bar").onchange = (e) => { so.beatsPerBar = Number(e.target.value); clkSoloReplan(so, true); };
-  host.querySelector("input[type=range]").oninput = (e) => { clkPref.vol = Number(e.target.value); clkSave(); };
-  if (!CLK.soloTimer) CLK.soloTimer = setInterval(clkSoloTick, 25);
-}
-const CLK_SOLO_AHEAD = 1.0;   // seconds planned ahead: a busy page (e.g. a YouTube video loading) can't make it stutter
-const clkSoloPeriod = (so) => 60 / (so.bpm * so.speed) * (so.beatsPerBar === 6 ? 0.5 : 1);   // 6/8: eighth-note clicks
-// cancel the clicks planned after time t (0 = all that have not started)
-function clkSoloCancel(so, t) {
-  const ac = CLK.ac, keep = [];
-  for (const q of so.queue || []) {
-    if (q.when > Math.max(t, ac ? ac.currentTime + 0.005 : 0)) (q.src || []).forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
-    else keep.push(q);
-  }
-  so.queue = keep;
-}
-// tempo or metre changed: drop the planned clicks and continue from the next beat with the new values
-function clkSoloReplan(so, restartBar) {
-  if (!so.playing || !CLK.ac) return;
-  const ac = CLK.ac, kept = (so.queue || []).filter((q) => q.when <= ac.currentTime + 0.005);
-  clkSoloCancel(so, ac.currentTime + 0.005);
-  const last = kept.length ? kept[kept.length - 1] : null;
-  so.next = last ? Math.max(last.when + clkSoloPeriod(so), ac.currentTime + 0.03) : ac.currentTime + 0.05;
-  so.n = restartBar ? 0 : (last ? last.n + 1 : 0);
-}
-function clkSoloStop() { if (CLK.solo) CLK.solo.stop?.(); CLK.solo = null; }
-function clkSoloTick() {
-  const so = CLK.solo;
-  if (!so || !so.playing || !CLK.ac) return;
-  if (!document.body.contains(so.host)) { clkSoloCancel(so, 0); clkSoloStop(); return; }
-  const ac = CLK.ac, period = clkSoloPeriod(so);
-  while (so.next < ac.currentTime) { so.next += period; so.n++; }      // fell behind: skip, but stay on the beat grid
-  while (so.next < ac.currentTime + CLK_SOLO_AHEAD) {
-    so.queue.push({ when: so.next, n: so.n, src: clkClick(so.next, so.n % so.beatsPerBar === 0) });
-    so.n++; so.next += period;
-  }
-  so.queue = so.queue.filter((q) => q.when > ac.currentTime - 1);
+// hear the chosen sound: one bar, accent first
+function clkPreview(sound) {
+  const ac = clkAudio(), t = ac.currentTime + 0.08;
+  for (let i = 0; i < 4; i++) clkClick(t + i * 0.42, i === 0, sound);
 }

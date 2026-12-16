@@ -88,8 +88,9 @@ function renderSongs() {
     const media = id
       ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון"></button>${audioBox}`
       : audios.length ? `<div class="nothumb rec-only">🎧</div>${audioBox}` : `<div class="nothumb">🥁</div>`;
-    return `<article class="card song">
+    return `<article class="card song" data-song="${s.id}">
       ${media}
+      ${id || songBpm(s) ? `<div data-mt="${s.id}"></div>` : ""}
       <div class="song-body">
         <div class="song-head">
           <div><h3>${esc(s.title)}</h3>${s.artist ? `<div class="artist">${esc(s.artist)}</div>` : ""}</div>
@@ -98,17 +99,21 @@ function renderSongs() {
         <div class="meta">
           <span class="pill st-${s.status}">${STATUS[s.status] || s.status}</span>
           ${s.bpm ? `<span class="bpm">♩ = ${s.bpm}</span>` : ""}
-          ${songBpm(s) ? `<button class="solo-btn" data-solo="${s.id}" title="מטרונום בקצב המקורי של השיר, בלי יוטיוב">🥁 מטרונום בלבד ♩ ${Math.round(songBpm(s))}</button>` : ""}
           ${s.youtube_url && !id ? `<a href="${esc(s.youtube_url)}" target="_blank" rel="noopener" class="link-btn">קישור</a>` : ""}
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
         </div>
-        <div class="solo clk" hidden></div>
         ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
         ${(() => { const pf = files.find((f) => PLAYALONG_FILES.has(notationForFile(f))); return pf ? `<button class="pa-card" data-paplay="${pf.id}">🥁 נגן עם היוטיוב והתווים</button>` : ""; })()}
         ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
     </article>`;
   }).join("");
+  // one metronome per song
+  state.mt = {};
+  $("songs").querySelectorAll("[data-mt]").forEach((h) => {
+    const s = songById(Number(h.dataset.mt));
+    state.mt[s.id] = mtCreate(h, { youtubeId: ytId(s.youtube_url), bpm: songBpm(s), card: h.closest(".song") });
+  });
 }
 
 function renderFiles() {
@@ -450,27 +455,21 @@ document.addEventListener("click", async (e) => {
     rp.closest(".rec").innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}"></audio>`;
     return;
   }
-  const solo = t.closest("[data-solo]");
-  if (solo) { const s = songById(Number(solo.dataset.solo)); clkSolo(solo.closest(".song").querySelector(".solo"), songBpm(s)); return; }
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
     const s = songById(Number(play.dataset.play));
     const id = ytId(s.youtube_url), start = ytStart(s.youtube_url);
     play.classList.add("playing");
     play.innerHTML = `<div id="yt-card-${s.id}"></div>`;
-    const ctl = document.createElement("div");
-    ctl.className = "clk"; ctl.innerHTML = `<span class="clk-none">טוען…</span>`;
-    play.insertAdjacentElement("afterend", ctl);
     const ok = await Promise.race([loadYouTubeApi().then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]);
     if (!ok) {
       play.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0${start ? "&start=" + start : ""}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-      ctl.innerHTML = `<span class="clk-none">המטרונום לא זמין כרגע</span>`;
       return;
     }
     new YT.Player(`yt-card-${s.id}`, {
       videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 1, rel: 0, playsinline: 1, start: start || 0 },
-      events: { onReady: (ev) => { ev.target.playVideo(); attachClicker(ev.target, id, ctl, { card: play.closest(".song") }); } },
+      events: { onReady: (ev) => { ev.target.playVideo(); const m = state.mt?.[s.id]; if (m) mtAttachPlayer(m, ev.target); else ev.target.setVolume?.(clkPref.yt); } },
     });
   }
 });
