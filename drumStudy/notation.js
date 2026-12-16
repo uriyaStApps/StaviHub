@@ -85,7 +85,10 @@ function buildNotes(VF, barText, stem = 1, beamHalf = false) {
     const notes = barText.trim().split(/\s+/).map((t) => new VF.TextNote({ text: "⧸", duration: "q", font: { family: "Arial", size: 30, weight: "bold" } }).setLine(1).setJustification(VF.TextNote.Justification.CENTER));
     return { notes, tuplets: [], beams: [] };
   }
-  const toks = barText.trim().split(/\s+/).map(parseToken);
+  // beam controls (sheet-faithful bars): "~" first = beam per half bar even with 16ths; "|" = break the beam here
+  const raw = barText.trim().split(/\s+/), forceHalf = raw[0] === "~", breaks = new Set();
+  const toks = [];
+  raw.forEach((w) => { if (w === "~") return; if (w === "|") { breaks.add(toks.length); return; } toks.push(parseToken(w)); });
   const notes = toks.map((t) => {
     const dur = t.dur + (t.dot ? "d" : "");
     if (t.inst === "Z") return new VF.GhostNote({ duration: dur });
@@ -114,18 +117,20 @@ function buildNotes(VF, barText, stem = 1, beamHalf = false) {
     if (toks[i].triplet && toks[i + 1].triplet && toks[i + 2].triplet) { tuplets.push(new VF.Tuplet(notes.slice(i, i + 3), { bracketed: false })); i += 2; }
   }
   const real = notes.filter((n) => !(n instanceof VF.GhostNote));
-  // beamHalf: eighths beamed in groups of four (half bar), as on sheets that write them that way; bars with 16ths keep one beam per beat
-  const half = beamHalf && !toks.some((t) => +t.dur >= 16);
+  // beamHalf (sheets that beam eighths in fours): runs of eighths/16ths beam per half bar; a half bar that holds 16ths beams per beat
+  // (unless the bar starts with "~"). Runs break on a quarter, rest, hidden note, "|", or a change of stem direction.
   let beams;
-  if (half) {  // group by real position in the bar (hidden notes count too); a quarter, rest or hidden note breaks the beam
-    beams = []; let pos = 0, run = [], win = -1;
+  if (beamHalf) {
+    const lens = toks.map((t) => (4 / +t.dur) * (t.dot ? 1.5 : 1) * (t.triplet ? 2 / 3 : 1));
+    const starts = []; lens.reduce((p, l, i) => (starts[i] = p, p + l), 0);
+    const has16 = [0, 1].map((h) => toks.some((t, i) => (+t.dur >= 16 || t.triplet) && Math.floor(starts[i] / 2 + 1e-6) === h));
+    beams = []; let run = [], win = null, dir = 0;
     const flush = () => { if (run.length > 1) beams.push(new VF.Beam(run)); run = []; };
     toks.forEach((t, i) => {
-      const len = (4 / +t.dur) * (t.dot ? 1.5 : 1), w = Math.floor(pos / 2 + 1e-6), nn = notes[i];
-      const beamable = +t.dur >= 8 && t.inst !== "X" && t.inst !== "Z" && !nn.__down;
-      if (!beamable || w !== win) flush();
-      if (beamable) { run.push(nn); win = w; }
-      pos += len;
+      const h = Math.floor(starts[i] / 2 + 1e-6), w = has16[h] && !forceHalf ? "b" + Math.floor(starts[i] + 1e-6) : "h" + h, nn = notes[i];
+      const beamable = +t.dur >= 8 && t.inst !== "X" && t.inst !== "Z", d = t.down ? -1 : stem;
+      if (!beamable || w !== win || d !== dir || breaks.has(i)) flush();
+      if (beamable) { run.push(nn); win = w; dir = d; }
     });
     flush();
   } else beams = VF.Beam.generateBeams(real.filter((n) => !n.__down), { stem_direction: stem, groups: [new VF.Fraction(1, 4)] });

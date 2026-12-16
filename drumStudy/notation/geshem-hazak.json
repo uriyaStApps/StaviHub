@@ -131,30 +131,30 @@
   {
    "label": "פתיחה",
    "bars": [
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 F8 F8 F4 ; KP4 P4 P8 Z8 P4"
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 FP8v F8v FP4"
    ]
   },
   {
    "label": "בית א",
    "bars": [
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 F8 F4 ; KP4 P4 P8 Z8 P4",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8v F8v FP4",
     "WSK8 WSK8 WSK8 WSK8 WSK8 WSK8 WSK8 WSK8",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "C4 S8f CK8 Q8 K8 S4f ; KP4 P4 P4 P4",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F8 F8 ; KP4 P4 P4 P4",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "CKP4v SP8f CK8 QP8 K8 SP4f",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP8 F8",
     "KFS4v KFS4v X4 X4"
    ]
   },
@@ -168,15 +168,15 @@
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S8 WK4",
     "CK8 K8 CS8 K8 C8 K8 CS4",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4"
+    "CKP4v SP8f K8 QP8 T8 FP4"
    ]
   },
   {
    "label": "גשר",
    "bars": [
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "K8 K8 S8f K8 T8 T16 T16 S4f ; P4 P4 P4 P4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP8 K8 SP8f K8 TP16 T16 T8 SP4f",
     "CK8 H8 HS8 HK8 H8 HK8 HS8 H8",
     "HK8 HK8 HS8 HK8 H8 W8 S16 S16 S8"
    ]
@@ -212,7 +212,7 @@
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S8 WK4",
     "CK8 K8 CS8 K8 C8 K8 CS8 K8",
-    "CK4 S8f K8 T16 T16 T8 F16 F16 F8",
+    "CK4 S8f K8 T16 T16 T8 F16v F16v F8v",
     "CK8 K8 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 CK4 WS8 K8",
@@ -220,24 +220,24 @@
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S8 WK4",
     "CK8 K8 CS8 K8 C8 K8 CS8 K8",
-    "CK4 WS8 K8 S8 T16t T16t T16t T8 T8",
+    "CK4 WS8 K8 F8 T16t T16t T16t T8 T8",
     "CK8 K8 S8f K8 T8 T8 F8 F8"
    ]
   },
   {
    "label": "גשר",
    "bars": [
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 F8 F8 F8 F8 ; KP4 P4 P4 P4",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F8 K8 ; KP4 P4 P4 P4",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 FP8v F8v FP8v F8v",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8v T8v FP8v K8v",
     "KFS4v KFS4v X4 X4"
    ]
   },
@@ -251,14 +251,14 @@
     "X1",
     "WS8 WS8 WS8 WS8 WS8 WS8 WS8 WS8",
     "WS8 WS8 WS8 WS8 WS8 WS8 WS8 K8",
-    "CFKP8 FKP8 STP8 FP8 FKP8 FKP8 STP8 FP8",
-    "FKP8 FKP8 STP8 FP8 FKP8 FKP8 STP8 FP8",
-    "FKP8 FKP8 STP8 FP8 FKP8 FKP8 STP8 FP8",
-    "FKP8 FKP8 STP8 FP8 FKP8 FKP8 STP8 FP8",
-    "CFKP8 FKP8 STP8 FP8 FKP8 FKP8 CSTP8 FP8",
-    "FKP8 FKP8 STP8 FP8 FKP8 FKP8 STP8 FP8",
-    "SP8f FKP8 FKP8 TP8f FKP8 FKP8 FP8 FP8",
-    "CK4 X4 W4 W4"
+    "CFKP8v FKP8v STP8v FP8v FKP8v FKP8v STP8v FP8v",
+    "FKP8v FKP8v STP8v FP8v FKP8v FKP8v STP8v FP8v",
+    "FKP8v FKP8v STP8v FP8v FKP8v FKP8v STP8v FP8v",
+    "FKP8v FKP8v STP8v FP8v FKP8v FKP8v STP8v FP8v",
+    "CFKP8v FKP8v STP8v FP8v FKP8v FKP8v CSTP8v FP8v",
+    "FKP8v FKP8v STP8v FP8v FKP8v FKP8v STP8v FP8v",
+    "SP8f KP8 KP8 TP8f KP8 KP8 FP8 FP8",
+    "CK4v X4 W4 W4"
    ]
   },
   {
@@ -278,13 +278,13 @@
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S8 WK4",
     "CK4 WS8 K8 W8 S16 S16 WK4",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 T8 F8 F4 ; KP4 P4 P4 P4",
-    "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
-    "Z4 S8f K8 F8 F8 F4 ; KP4 P4 P8 Z8 P4",
-    "CK4 X4 X2"
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 TP8 F8 FP4",
+    "CKP4v SP8f K8 QP8 T8 FP4",
+    "KP4v SP8f K8 FP8v F8v FP4",
+    "CK4v X4 X2"
    ]
   }
  ]
