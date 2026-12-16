@@ -50,7 +50,7 @@ function mtCreate(host, opts) {
     if (el.dataset.clk === "yt") try { m.player?.setVolume(clkPref.yt); } catch (e) {}
   });
   host.querySelector(".clk-big").onclick = (e) => clkBig(m.card, e.currentTarget);
-  if (!m.bpm && !m.youtubeId) m.btn.disabled = true;
+  if (!m.bpm && !m.youtubeId) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; }
   if (m.youtubeId) mtLoad(m);
   CLK.list.push(m);
   if (!CLK.timer) CLK.timer = setInterval(clkTick, 25);
@@ -58,6 +58,7 @@ function mtCreate(host, opts) {
 }
 async function mtLoad(m) {
   try { const r = await fetch(`beats/${m.youtubeId}.json?v=3`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
     if (m.data.downbeats) m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
