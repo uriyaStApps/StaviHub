@@ -69,8 +69,8 @@ fetch("beats/index.json?v=4").then((r) => r.ok ? r.json() : {}).then((m) => { st
 $("clk-sound").innerHTML = Object.entries(CLK_SOUNDS).map(([k, v]) => `<option value="${k}"${k === clkPref.sound ? " selected" : ""}>${v}</option>`).join("");
 $("clk-sound").addEventListener("change", (e) => { clkPref.sound = e.target.value; clkSave(); clkPreview(clkPref.sound); });
 $("clk-try").addEventListener("click", () => clkPreview(clkPref.sound));
-$("clk-meter").innerHTML = Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
-$("clk-meter").addEventListener("change", (e) => { clkPref.meter = Number(e.target.value); clkSave(); clkPreview(clkPref.sound); });
+$("clk-meter").innerHTML = clkMeterOptions();
+$("clk-meter").addEventListener("change", (e) => { clkSetMeter(e.target.value); clkPreview(clkPref.sound); });
 
 function renderSongs() {
   const q = state.q.trim().toLowerCase();
@@ -471,7 +471,8 @@ document.addEventListener("click", async (e) => {
     new YT.Player(`yt-card-${s.id}`, {
       videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 1, rel: 0, playsinline: 1, start: start || 0 },
-      events: { onReady: (ev) => { ev.target.playVideo(); const m = state.mt?.[s.id]; if (m) mtAttachPlayer(m, ev.target); else ev.target.setVolume?.(clkPref.yt); } },
+      events: { onReady: (ev) => { ytRegister(ev.target); ev.target.playVideo(); const m = state.mt?.[s.id]; if (m) mtAttachPlayer(m, ev.target); else ev.target.setVolume?.(clkPref.yt); },
+                onStateChange: ytOnState },
     });
   }
 });

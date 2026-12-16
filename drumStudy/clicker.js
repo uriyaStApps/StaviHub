@@ -13,7 +13,21 @@ if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
 if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same, 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "אחיד – כל הפעמות אותו צליל (טה טה טה טה)", 4: "הדגשה ב-1 מתוך 4 (טה טו טו טו)", 3: "הדגשה ב-1 מתוך 3 (טה טו טו)" };
+const CLK_METERS = { 0: "אחיד – טה טה טה טה", 2: "טה טו (2)", 3: "טה טו טו (3)", 4: "טה טו טו טו (4)" };
+const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
+// choose the type anywhere: every picker on the page follows
+function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }
+
+// Only one YouTube video plays at a time: when one starts, the others pause.
+const YT_PLAYERS = new Set();
+function ytRegister(player) { YT_PLAYERS.add(player); }
+function ytOnState(ev) {
+  if (ev.data !== 1) return;
+  for (const p of YT_PLAYERS) {
+    if (p === ev.target) continue;
+    try { if (!p.getIframe || document.body.contains(p.getIframe())) { if (p.getPlayerState() === 1) p.pauseVideo(); } else YT_PLAYERS.delete(p); } catch (e) { YT_PLAYERS.delete(p); }
+  }
+}
 // accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)
 const clkAccent = (n, down) => clkPref.meter ? n % clkPref.meter === 0 : false;
 delete clkPref.on;   // never starts by itself
@@ -38,6 +52,7 @@ function mtCreate(host, opts) {
   host.classList.add("clk", "mt");
   host.innerHTML = `<button type="button" class="clk-on">🥁 מטרונום: כבוי</button>
     <span class="clk-bpm">${m.bpm ? `♩ ${Math.round(m.bpm)}` : ""}</span>
+    <label class="clk-v">סוג <select class="mt-meter" aria-label="סוג המטרונום">${clkMeterOptions()}</select></label>
     <span class="clk-sp" title="מהירות (גם של היוטיוב)">מהירות
       <button type="button" class="clk-pm" data-sp="-1" aria-label="האט ב-5%">−</button>
       <b class="clk-spv">100%</b>
@@ -48,6 +63,7 @@ function mtCreate(host, opts) {
   host.onclick = (e) => e.stopPropagation();
   m.btn = host.querySelector(".clk-on");
   m.btn.onclick = () => mtToggle(m);
+  host.querySelector(".mt-meter").onchange = (e) => clkSetMeter(e.target.value);
   host.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => mtSpeed(m, clkStep(m.speed, Number(b.dataset.sp))));
   host.querySelectorAll("input[type=range]").forEach((el) => el.oninput = () => {
     clkPref[el.dataset.clk] = Number(el.value); clkSave();
@@ -71,7 +87,7 @@ async function mtLoad(m) {
 }
 // the song's YouTube player is ready: the metronome follows it from now on
 function mtAttachPlayer(m, player) {
-  m.player = player;
+  m.player = player; ytRegister(player);
   m.host.querySelector(".mt-yt").hidden = false;
   if (m.card) m.host.querySelector(".clk-big").hidden = false;
   try { player.setVolume(clkPref.yt); if (m.speed !== 1) player.setPlaybackRate(m.speed); } catch (e) {}

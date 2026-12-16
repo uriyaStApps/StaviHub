@@ -244,3 +244,5 @@ body.has-big .big-backdrop { display: block; position: fixed; inset: 0; backgrou
 .solo-go { font: 700 14px Heebo, sans-serif; padding: 6px 14px; border-radius: 10px; border: 1px solid #8fd18f; background: rgba(143, 209, 143, .12); color: #c9f0c9; cursor: pointer; }
 .solo-go.on { background: #5fbf6a; color: #08200b; }
 .solo select { font: 14px Heebo, sans-serif; padding: 3px 6px; border-radius: 8px; }
+
+.mt-meter { font: 13px Heebo, sans-serif; padding: 3px 6px; border-radius: 8px; width: auto; }
