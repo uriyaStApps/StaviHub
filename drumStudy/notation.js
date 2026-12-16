@@ -72,13 +72,13 @@ function notationForFile(f) {
 }
 
 function parseToken(tok) {
-  const m = tok.match(/^([HOWPQCRBSKTMFXZ]+)(\d+)(d?)([tgfa?]*)$/);
+  const m = tok.match(/^([HOWPQCRBSKTMFXZ]+)(\d+)(d?)([tgfav?]*)$/);
   if (!m) throw new Error("לא הבנתי את הסימון " + tok);
-  return { inst: m[1], dur: m[2], dot: !!m[3], triplet: m[4].includes("t"), ghost: m[4].includes("g"), flam: m[4].includes("f"), accent: m[4].includes("a"), unsure: m[4].includes("?") };
+  return { inst: m[1], dur: m[2], dot: !!m[3], triplet: m[4].includes("t"), ghost: m[4].includes("g"), flam: m[4].includes("f"), accent: m[4].includes("a"), down: m[4].includes("v"), unsure: m[4].includes("?") };
 }
 const keyOrder = (k) => { const [l, o] = k.split("/"); return parseInt(o) * 7 + "cdefgab".indexOf(l); };
 
-function buildNotes(VF, barText, stem = 1) {
+function buildNotes(VF, barText, stem = 1, beamHalf = false) {
   if (barText.trim() === "%") return { notes: [new VF.RepeatNote("1", { duration: "w" })], tuplets: [], beams: [] };
   if (barText.trim() === "/") barText = "/4 /4 /4 /4";
   if (barText.includes("/4")) {  // rhythm slashes = keep time (play the groove)
@@ -95,8 +95,8 @@ function buildNotes(VF, barText, stem = 1) {
       return r;
     }
     const keys = [...new Set([...t.inst].map((c) => DRUM_KEYS[c]))].sort((a, b) => keyOrder(a) - keyOrder(b));
-    const n = new VF.StaveNote({ keys, duration: dur, stem_direction: stem });
-    n.__inst = t.inst; n.__flam = t.flam; n.__ghost = t.ghost;
+    const n = new VF.StaveNote({ keys, duration: dur, stem_direction: t.down ? -1 : stem });
+    n.__inst = t.inst; n.__down = t.down; n.__flam = t.flam; n.__ghost = t.ghost;
     if (t.dot) VF.Dot.buildAndAttach([n], { all: true });
     if (t.inst.includes("O")) n.addModifier(new VF.Annotation("o").setFont("serif", 11).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
     if (t.accent) n.addModifier(new VF.Articulation("a>").setPosition(VF.Modifier.Position.ABOVE), 0);
@@ -114,7 +114,21 @@ function buildNotes(VF, barText, stem = 1) {
     if (toks[i].triplet && toks[i + 1].triplet && toks[i + 2].triplet) { tuplets.push(new VF.Tuplet(notes.slice(i, i + 3), { bracketed: false })); i += 2; }
   }
   const real = notes.filter((n) => !(n instanceof VF.GhostNote));
-  const beams = VF.Beam.generateBeams(real, { stem_direction: stem, groups: [new VF.Fraction(1, 4)] });
+  // beamHalf: eighths beamed in groups of four (half bar), as on sheets that write them that way; bars with 16ths keep one beam per beat
+  const half = beamHalf && !toks.some((t) => +t.dur >= 16);
+  let beams;
+  if (half) {  // group by real position in the bar (hidden notes count too); a quarter, rest or hidden note breaks the beam
+    beams = []; let pos = 0, run = [], win = -1;
+    const flush = () => { if (run.length > 1) beams.push(new VF.Beam(run)); run = []; };
+    toks.forEach((t, i) => {
+      const len = (4 / +t.dur) * (t.dot ? 1.5 : 1), w = Math.floor(pos / 2 + 1e-6), nn = notes[i];
+      const beamable = +t.dur >= 8 && t.inst !== "X" && t.inst !== "Z" && !nn.__down;
+      if (!beamable || w !== win) flush();
+      if (beamable) { run.push(nn); win = w; }
+      pos += len;
+    });
+    flush();
+  } else beams = VF.Beam.generateBeams(real.filter((n) => !n.__down), { stem_direction: stem, groups: [new VF.Fraction(1, 4)] });
   return { notes, tuplets, beams };
 }
 
@@ -127,7 +141,7 @@ function drawBar(VF, ctx, x, y, w, barText, opts) {
   if (opts.measure) stave.setMeasure(opts.measure);
   stave.setContext(ctx).draw();
   const parts = barText.includes(";") ? barText.split(";").map((p) => p.trim()) : [barText];
-  const built = parts.map((p, i) => buildNotes(VF, p, parts.length > 1 && i === 1 ? -1 : 1));
+  const built = parts.map((p, i) => buildNotes(VF, p, parts.length > 1 && i === 1 ? -1 : 1, opts.beamHalf));
   const voices = built.map(({ notes }) => {
     notes.forEach((n) => n instanceof VF.TextNote && n.setContext(ctx).setStave(stave));
     return new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
@@ -194,7 +208,7 @@ function renderNotation(el, data) {
       ctx.fillText(b.note, lx, y - 28);
     }
     ctx.restore();
-    el._geom.bars.push(drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? (data.firstBar || 1) + i : 0 }));
+    el._geom.bars.push(drawBar(VF, ctx, x, y, w, b.text, { clef: col === 0, time: i === 0, repeatStart: b.repStart, repeatEnd: b.repEnd, measure: col === 0 ? (data.firstBar || 1) + i : 0, beamHalf: data.beam === "half" }));
   });
   { // scale with the page (VexFlow sets fixed width/height; keep only the viewBox)
     const svg = box.querySelector("svg");

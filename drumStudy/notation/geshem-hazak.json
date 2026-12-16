@@ -2,6 +2,7 @@
  "song": "גשם חזק",
  "title": "גשם חזק",
  "artist": "מוניקה סקס",
+ "beam": "half",
  "tempo": 125,
  "source": "גשם חזק – תווי תופים (PDF)",
  "note": "לפי התווים של Mostral studio (עמית מוסטרל). כל 114 התיבות כתובות ברצף, כדי לנגן יחד עם היוטיוב.",
@@ -154,7 +155,7 @@
     "C4 S8f CK8 Q8 K8 S4f ; KP4 P4 P4 P4",
     "C4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
     "Z4 S8f K8 Q8 T8 F8 F8 ; KP4 P4 P4 P4",
-    "KFS4 KFS4 X4 X4"
+    "KFS4v KFS4v X4 X4"
    ]
   },
   {
@@ -198,7 +199,7 @@
     "CK8 R8 RS8 CK8 R8 RK8 RS8 R8",
     "CK8 R8 RS8 RK8 R8 RK8 RS8 R8",
     "RK8 RK8 RS8 RK8 R8 RK8 RS8 R8",
-    "KFS4 KFS4 X4 X4"
+    "KFS4v KFS4v X4 X4"
    ]
   },
   {
@@ -237,7 +238,7 @@
     "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
     "Z4 S8f K8 Q8 T8 F4 ; KP4 P4 P4 P4",
     "Z4 S8f K8 Q8 T8 F8 K8 ; KP4 P4 P4 P4",
-    "KFS4 KFS4 X4 X4"
+    "KFS4v KFS4v X4 X4"
    ]
   },
   {
