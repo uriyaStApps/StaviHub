@@ -97,10 +97,11 @@ async function startPlayAlong(page, data) {
   paintNm();
   nmBtn.onclick = (e) => { e.stopPropagation(); pa.names = !pa.names; pa.lastBar = -1; paintNm(); try { localStorage.setItem("drum_pa_names", pa.names ? "1" : "0"); } catch (err) {} if (pa.isReady) paFrame(true); };
   await loadYouTubeApi();
+  ytWant("pa-yt");
   pa.player = new YT.Player("pa-yt", {
     videoId: data.sync.youtube, width: "100%", height: "100%",
     playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-    events: { onReady: (ev) => { pa.isReady = true; mtAttachPlayer(mtCreate($("pa-clk"), { youtubeId: data.sync.youtube }), ev.target); }, onStateChange: (ev) => { ytOnState(ev); const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
+    events: { onReady: (ev) => { pa.isReady = true; ytReady(ev.target, "pa-yt"); mtAttachPlayer(mtCreate($("pa-clk"), { youtubeId: data.sync.youtube }), ev.target); }, onStateChange: (ev) => { ytOnState(ev); const m = panel.querySelector(".pa-main"); if (m) m.textContent = ev.data === 1 ? "⏸" : "▶"; } },
   });
   const tick = () => { pa.raf = requestAnimationFrame(tick); try { paFrame(); } catch (e) { /* player not ready yet */ } };
   pa.raf = requestAnimationFrame(tick);

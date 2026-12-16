@@ -13,19 +13,47 @@ if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
 if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same, 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "אחיד – טה טה טה טה", 2: "טה טו (2)", 3: "טה טו טו (3)", 4: "טה טו טו טו (4)" };
+const CLK_METERS = { 0: "אחיד – טה טה טה טה", 2: "טה טו (2)", 3: "טה טו טו (3)", 4: "טה טו טו טו (4)", 5: "טה טו טו טו טו (5)", 6: "טה טו טו טו טו טו (6)", 7: "טה טו טו טו טו טו טו (7)" };
 const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
 // choose the type anywhere: every picker on the page follows
 function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }
 
-// Only one YouTube video plays at a time: when one starts, the others pause.
+// Only one YouTube video plays at a time. Note: while an ad plays, YouTube reports "unstarted" (-1) and sends no
+// "playing" event, so we also watch which players are really advancing and keep only the one started last.
 const YT_PLAYERS = new Set();
-function ytRegister(player) { YT_PLAYERS.add(player); }
-function ytOnState(ev) {
-  if (ev.data !== 1) return;
+function ytRegister(player) { YT_PLAYERS.add(player); player.__start = performance.now(); if (!CLK.ytWatch) CLK.ytWatch = setInterval(ytWatch, 500); }
+function ytAlive(p) { try { return !p.getIframe || document.body.contains(p.getIframe()); } catch (e) { return false; } }
+function ytPauseOthers(keep) {
   for (const p of YT_PLAYERS) {
-    if (p === ev.target) continue;
-    try { if (!p.getIframe || document.body.contains(p.getIframe())) { if (p.getPlayerState() === 1) p.pauseVideo(); } else YT_PLAYERS.delete(p); } catch (e) { YT_PLAYERS.delete(p); }
+    if (p === keep) continue;
+    if (!ytAlive(p)) { YT_PLAYERS.delete(p); continue; }
+    try { const st = p.getPlayerState(); if (st !== 2 && st !== 0 && st !== 5) p.pauseVideo(); } catch (e) {}
+    p.__adv = false;
+  }
+}
+// the video the user chose last (clicked its picture, or pressed play inside it) is the one that may play
+function ytWant(elId) { CLK.ytWanted = elId; CLK.ytWantedAt = performance.now(); CLK.ytCurrent = null; ytPauseOthers(null); }
+const ytIsWanted = (p) => { try { return CLK.ytCurrent ? p === CLK.ytCurrent : !!CLK.ytWanted && p.getIframe().id === CLK.ytWanted; } catch (e) { return false; } };
+// the player of the video the user just chose is ready: it is the chosen one (unless another was chosen meanwhile)
+function ytReady(player, elId) { ytRegister(player); if (CLK.ytWanted === elId) { CLK.ytCurrent = player; CLK.ytWanted = null; } }
+function ytOnState(ev) {
+  if (ev.data !== 1 && ev.data !== 3) return;
+  if (CLK.ytCurrent !== ev.target && !ytIsWanted(ev.target) && CLK.ytWanted && performance.now() - (CLK.ytWantedAt || 0) < 4000) { try { ev.target.pauseVideo(); } catch (e) {} return; }
+  CLK.ytCurrent = ev.target; CLK.ytWanted = null; ytPauseOthers(ev.target);
+}
+// a click inside a video (YouTube's own play button) moves the focus into its iframe: that video is now the chosen one
+window.addEventListener("blur", () => setTimeout(() => {
+  const el = document.activeElement;
+  if (!el || el.tagName !== "IFRAME") return;
+  for (const p of YT_PLAYERS) { try { if (p.getIframe() === el) { CLK.ytCurrent = p; CLK.ytWanted = null; ytPauseOthers(p); return; } } catch (e) {} }
+}, 0));
+function ytWatch() {
+  for (const p of YT_PLAYERS) {
+    if (!ytAlive(p)) { YT_PLAYERS.delete(p); continue; }
+    let t, st; try { t = p.getCurrentTime(); st = p.getPlayerState(); } catch (e) { continue; }
+    const adv = st !== 2 && st !== 0 && p.__t != null && t !== p.__t;   // time moving (video or ad)
+    p.__t = t;
+    if (adv && (CLK.ytCurrent || CLK.ytWanted) && !ytIsWanted(p)) { try { p.pauseVideo(); } catch (e) {} }
   }
 }
 // accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)

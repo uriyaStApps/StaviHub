@@ -462,6 +462,7 @@ document.addEventListener("click", async (e) => {
     const s = songById(Number(play.dataset.play));
     const id = ytId(s.youtube_url), start = ytStart(s.youtube_url);
     play.classList.add("playing");
+    ytWant(`yt-card-${s.id}`);                  // one video at a time: this one; the others stop right away (also during their ads)
     play.innerHTML = `<div id="yt-card-${s.id}"></div>`;
     const ok = await Promise.race([loadYouTubeApi().then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]);
     if (!ok) {
@@ -471,7 +472,7 @@ document.addEventListener("click", async (e) => {
     new YT.Player(`yt-card-${s.id}`, {
       videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 1, rel: 0, playsinline: 1, start: start || 0 },
-      events: { onReady: (ev) => { ytRegister(ev.target); ev.target.playVideo(); const m = state.mt?.[s.id]; if (m) mtAttachPlayer(m, ev.target); else ev.target.setVolume?.(clkPref.yt); },
+      events: { onReady: (ev) => { ytReady(ev.target, `yt-card-${s.id}`); ev.target.playVideo(); const m = state.mt?.[s.id]; if (m) mtAttachPlayer(m, ev.target); else ev.target.setVolume?.(clkPref.yt); },
                 onStateChange: ytOnState },
     });
   }
