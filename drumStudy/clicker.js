@@ -12,8 +12,8 @@ const clkSave = () => { try { localStorage.setItem("drum_clicker", JSON.stringif
 if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
-if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same, 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "ללא הדגשה", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
+if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same (soft), 1 = every beat accented (1/4), 4 = accent 1 of 4, 3 = accent 1 of 3
+const CLK_METERS = { 0: "ללא הדגשה", 1: "1/4", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
 const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
 // choose the type anywhere: every picker on the page follows
 function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }
@@ -68,6 +68,10 @@ function clkAudio() {
   if (!CLK.ac) {
     CLK.ac = new (window.AudioContext || window.webkitAudioContext)();
     CLK.ac.onstatechange = () => { if (CLK.ac.state !== "running" && CLK.list.some((m) => m.on)) CLK.ac.resume().catch(() => {}); };
+    // soft limiter (sample by sample, no delay - a compressor would add look-ahead latency): loud clicks never clip
+    const sh = CLK.ac.createWaveShaper(), n = 2049, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); }
+    sh.curve = c; sh.oversample = "none"; sh.connect(CLK.ac.destination); CLK.out = sh;
   }
   if (CLK.ac.state !== "running") CLK.ac.resume().catch(() => {});
   return CLK.ac;
@@ -105,7 +109,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=3`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=4`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
@@ -251,35 +255,35 @@ function clkEnv(ac, when, peak, decay) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.002 + decay);
-  g.connect(ac.destination); return g;
+  g.connect(CLK.out || ac.destination); return g;
 }
 let clkSrc = [];   // sources started by the current clkClick call
 function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len); clkSrc.push(o); return o; }
 function clkNoiseHit(ac, when, f, len) { const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + len); clkSrc.push(n); }
 function clkClick(when, accent, sound) {
   const ac = CLK.ac, v = clkPref.vol / 100, s = sound || clkPref.sound; clkSrc = [];
-  if (s === "beep") { const g = clkEnv(ac, when, v * (accent ? 0.5 : 0.35), 0.09); clkTone(ac, when, "sine", accent ? 1320 : 880, g, 0.1); }
+  if (s === "beep") { const g = clkEnv(ac, when, v * (accent ? 0.68 : 0.5), 0.09); clkTone(ac, when, "sine", accent ? 1320 : 880, g, 0.1); }
   else if (s === "wood") {
-    const g = clkEnv(ac, when, v * (accent ? 0.8 : 0.55), 0.05);
+    const g = clkEnv(ac, when, v * (accent ? 1.08 : 0.8), 0.05);
     clkTone(ac, when, "sine", accent ? 1250 : 950, g, 0.06); clkTone(ac, when, "triangle", accent ? 2400 : 1850, g, 0.03);
   } else if (s === "stick") {
-    const g = clkEnv(ac, when, v * (accent ? 0.9 : 0.6), 0.035), f = ac.createBiquadFilter();
+    const g = clkEnv(ac, when, v * (accent ? 1.22 : 0.9), 0.035), f = ac.createBiquadFilter();
     f.type = "bandpass"; f.frequency.value = accent ? 2600 : 2100; f.Q.value = 2.5; f.connect(g);
     clkNoiseHit(ac, when, f, 0.05); clkTone(ac, when, "sine", accent ? 1700 : 1400, g, 0.03);
   } else if (s === "hat") {
-    const g = clkEnv(ac, when, v * (accent ? 0.7 : 0.45), accent ? 0.12 : 0.045), f = ac.createBiquadFilter();
+    const g = clkEnv(ac, when, v * (accent ? 0.94 : 0.7), accent ? 0.12 : 0.045), f = ac.createBiquadFilter();
     f.type = "highpass"; f.frequency.value = 7000; f.connect(g);
     clkNoiseHit(ac, when, f, 0.15);
   } else if (s === "cow") {
-    const g = clkEnv(ac, when, v * (accent ? 0.32 : 0.22), accent ? 0.3 : 0.18), f = ac.createBiquadFilter();
+    const g = clkEnv(ac, when, v * (accent ? 0.43 : 0.32), accent ? 0.3 : 0.18), f = ac.createBiquadFilter();
     f.type = "bandpass"; f.frequency.value = 800; f.Q.value = 1.2; f.connect(g);
     clkTone(ac, when, "square", accent ? 587 : 540, f, 0.32); clkTone(ac, when, "square", accent ? 870 : 800, f, 0.32);
-  } else { const g = clkEnv(ac, when, v * (accent ? 0.5 : 0.32), 0.043); clkTone(ac, when, "square", accent ? 1600 : 1050, g, 0.06); }
+  } else { const g = clkEnv(ac, when, v * (accent ? 0.68 : 0.5), 0.043); clkTone(ac, when, "square", accent ? 1600 : 1050, g, 0.06); }
   return clkSrc;
 }
 
 // hear the chosen sound and type: two bars
 function clkPreview(sound) {
-  const ac = clkAudio(), t = ac.currentTime + 0.08, k = clkPref.meter || 4;
+  const ac = clkAudio(), t = ac.currentTime + 0.08, k = clkPref.meter > 1 ? clkPref.meter : 4;
   for (let i = 0; i < 2 * k; i++) clkClick(t + i * 0.42, clkAccent(i, null), sound);
 }
