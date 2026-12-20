@@ -70,7 +70,7 @@ function clkAudio() {
     CLK.ac.onstatechange = () => { if (CLK.ac.state !== "running" && CLK.list.some((m) => m.on)) CLK.ac.resume().catch(() => {}); };
     // soft limiter (sample by sample, no delay - a compressor would add look-ahead latency): loud clicks never clip
     const sh = CLK.ac.createWaveShaper(), n = 2049, c = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); }
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= 0.8 ? a : 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2)); }   // untouched below 0.8, soft knee above
     sh.curve = c; sh.oversample = "none"; sh.connect(CLK.ac.destination); CLK.out = sh;
   }
   if (CLK.ac.state !== "running") CLK.ac.resume().catch(() => {});
@@ -163,12 +163,19 @@ function mtPlay(m, when, accent) { m.queue.push({ when, src: clkClick(when, acce
 // YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
 // "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
 function clkSongClock(m, yt, rate, now) {
+  // Normally YouTube's time is fresh at every read. In some states it only updates every ~0.25 s: then a read that did not
+  // change is stale (ignore it), and a fresh read is late by 0-25 ms (one tick), so the top of the range is the true clock.
+  if (m.offs && m.offs.length && yt === m.lastYt) { m.nSame = (m.nSame || 0) * 0.98 + 1; return m.offEst; }
+  m.nNew = (m.nNew || 0) * 0.98 + 1; m.lastYt = yt;
   const off = yt - rate * now / 1000;
-  if (m.offs && m.offs.length && Math.abs(off - clkMedian(m.offs)) > 0.08) m.offs = null;   // seek / stall -> restart
-  if (!m.offs) m.since = now;
+  if (m.offs && m.offs.length && Math.abs(off - m.offEst) > 0.08) m.offs = null;   // seek / stall -> restart
+  if (!m.offs) { m.since = now; m.nSame = 0; m.nNew = 1; }
   m.offs = m.offs || []; m.offs.push(off); if (m.offs.length > 40) m.offs.shift();
-  return clkMedian(m.offs);
+  const coarse = m.nSame > m.nNew;
+  m.offEst = coarse ? clkQuantile(m.offs, 0.9) : clkMedian(m.offs);
+  return m.offEst;
 }
+function clkQuantile(a, q) { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; }
 function clkMedian(a) { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }
 function clkOutTime(ac, heardPerf, now) {
   const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
@@ -185,6 +192,13 @@ function clkTick() {
     if (m.player) {
       let state, yt;
       try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
+      // YouTube sometimes reports -1 / 3 while the video really plays: trust its clock when it moves at the playback rate
+      // (its time updates in steps of ~0.25 s, so judge over a whole second)
+      if (m.mvP == null || now - m.mvP > 1000 || state === 2 || state === 0) {
+        m.moving = m.mvP != null && state !== 2 && state !== 0 && now - m.mvP < 2500 && yt > m.mvT && Math.abs((yt - m.mvT) - rate * (now - m.mvP) / 1000) < 0.3;
+        m.mvT = yt; m.mvP = now;
+      }
+      if (state !== 1 && m.moving) state = 1;
       ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
       if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 1000; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
@@ -193,7 +207,9 @@ function clkTick() {
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
     // a freshly started audio engine reports a wrong output time for its first moments: wait until it is really running
     const ots = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
-    if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && !(ots.performanceTime > 0 && ots.contextTime > 0 && ac.currentTime - ots.contextTime < 0.2))) continue;
+    if (ots && ots.performanceTime > 0 && ots.contextTime > 0 && CLK.ctx0 != null && ots.contextTime !== CLK.ctx0) CLK.audioOk = true;   // output clock seen moving
+    if (ots) CLK.ctx0 = ots.contextTime;
+    if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && !CLK.audioOk)) continue;
     const canSync = playing && m.data && m.data.beats.length, beats = canSync ? m.data.beats : null;
     const whenNow = canSync ? clkOutTime(ac, now + cal * 1000, now) : 0;     // the moment the song is heard at `pos`
     if (m.mode === "sync" && (!canSync || m.next >= beats.length)) {        // video paused / sought / ended: keep going at the same tempo
