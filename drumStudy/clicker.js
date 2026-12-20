@@ -13,7 +13,7 @@ if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
 if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same (soft), 1 = every beat accented (1/4), 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "ללא הדגשה", 1: "1/4 (1 e & a)", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
+const CLK_METERS = { 0: "ללא הדגשה", 1: "1/4", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
 const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
 // choose the type anywhere: every picker on the page follows
 function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }
@@ -57,7 +57,7 @@ function ytWatch() {
   }
 }
 // accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)
-const clkAccent = (n, down) => clkPref.meter ? n % clkPref.meter === 0 : false;
+const clkAccent = (n, down) => clkPref.meter === 1 ? n % 4 === 0 : clkPref.meter ? n % clkPref.meter === 0 : false;   // 1/4: accent on 1, then 2 3 4
 delete clkPref.on;   // never starts by itself
 const CLK_SOUNDS = { click: "קליק", wood: "בלוק עץ", stick: "מקל על החישוק", hat: "היי-האט", cow: "פעמון (קאובל)", beep: "צפצוף" };
 const CLK_MIN = 0.5, CLK_MAX = 1.25, CLK_AHEAD = 0.5;
@@ -158,11 +158,7 @@ function mtReplanFree(m) {
   const last = mtLast(m);
   m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
 }
-// 1/4 = "one (accent), e, and, a": the beat is accented and three soft sixteenths follow, spread over the time to the next beat
-function mtPlay(m, when, accent, p) {
-  m.queue.push({ when, src: clkClick(when, accent) });
-  if (clkPref.meter === 1 && p > 0.12) for (let k = 1; k < 4; k++) m.queue.push({ when: when + k * p / 4, src: clkClick(when + k * p / 4, "soft"), sub: true });
-}
+function mtPlay(m, when, accent) { m.queue.push({ when, src: clkClick(when, accent) }); }
 
 // YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
 // "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
@@ -298,6 +294,5 @@ function clkPreview(sound) {
   const ac = clkAudio(), t = ac.currentTime + 0.08, k = clkPref.meter > 1 ? clkPref.meter : 4;
   for (let i = 0; i < 2 * k; i++) {
     clkClick(t + i * 0.42, clkAccent(i, null), sound);
-    if (clkPref.meter === 1) for (let j = 1; j < 4; j++) clkClick(t + i * 0.42 + j * 0.105, "soft", sound);
   }
 }
