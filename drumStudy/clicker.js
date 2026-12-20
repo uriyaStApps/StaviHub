@@ -13,7 +13,7 @@ if (clkPref.vol == null) clkPref.vol = 70;
 if (clkPref.yt == null) clkPref.yt = 80;
 if (!clkPref.sound) clkPref.sound = "click";
 if (clkPref.meter == null) clkPref.meter = 0;       // 0 = every beat the same (soft), 1 = every beat accented (1/4), 4 = accent 1 of 4, 3 = accent 1 of 3
-const CLK_METERS = { 0: "ללא הדגשה", 1: "1/4", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
+const CLK_METERS = { 0: "ללא הדגשה", 1: "1/4 (1 e & a)", 2: "2/4", 3: "3/4", 4: "4/4", 5: "5/4", 6: "6/8", 7: "7/8" };
 const clkMeterOptions = () => Object.entries(CLK_METERS).map(([k, v]) => `<option value="${k}"${Number(k) === clkPref.meter ? " selected" : ""}>${v}</option>`).join("");
 // choose the type anywhere: every picker on the page follows
 function clkSetMeter(v) { clkPref.meter = Number(v); clkSave(); document.querySelectorAll(".mt-meter, #clk-meter").forEach((el) => { el.value = String(clkPref.meter); }); }
@@ -133,7 +133,7 @@ function mtToggle(m) {
   const ac = clkAudio();
   if (m.on) { m.on = false; mtCancel(m, 0); mtPaint(m); return; }
   CLK.list.forEach((o) => { if (o !== m && o.on) { o.on = false; mtCancel(o, 0); mtPaint(o); } });   // one metronome at a time
-  m.on = true; m.mode = "free"; m.n = 0; m.nextFree = ac.currentTime + 0.08; m.queue = []; m.next = 0;
+  m.on = true; m.onAt = performance.now(); m.mode = "free"; m.n = 0; m.nextFree = ac.currentTime + 0.08; m.queue = []; m.next = 0;
   mtPaint(m);
 }
 function mtSpeed(m, r) {
@@ -150,7 +150,7 @@ function mtCancel(m, after) {
   }
   m.queue = keep;
 }
-const mtLast = (m) => m.queue.length ? m.queue[m.queue.length - 1] : null;
+const mtLast = (m) => { for (let i = m.queue.length - 1; i >= 0; i--) if (!m.queue[i].sub) return m.queue[i]; return null; };
 const mtPeriod = (m) => 60 / ((m.bpm || 100) * m.speed);
 // tempo changed while ticking freely: keep what is already sounding, continue from the next beat
 function mtReplanFree(m) {
@@ -158,7 +158,11 @@ function mtReplanFree(m) {
   const last = mtLast(m);
   m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
 }
-function mtPlay(m, when, accent) { m.queue.push({ when, src: clkClick(when, accent) }); }
+// 1/4 = "one (accent), e, and, a": the beat is accented and three soft sixteenths follow, spread over the time to the next beat
+function mtPlay(m, when, accent, p) {
+  m.queue.push({ when, src: clkClick(when, accent) });
+  if (clkPref.meter === 1 && p > 0.12) for (let k = 1; k < 4; k++) m.queue.push({ when: when + k * p / 4, src: clkClick(when + k * p / 4, "soft"), sub: true });
+}
 
 // YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
 // "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
@@ -181,15 +185,19 @@ function clkTick() {
     if (!document.body.contains(m.host)) { mtCancel(m, 0); CLK.list = CLK.list.filter((x) => x !== m); continue; }
     const now = performance.now();
     // follow the video clock whenever it plays (also while the metronome is off, so switching on is instant)
-    let playing = false, pos = 0, rate = 1;
+    let playing = false, pos = 0, rate = 1, ytPlaying = false;
     if (m.player) {
       let state, yt;
       try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
+      ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
       if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 1000; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
     }
     if (!m.on || !CLK.ac) continue;
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
+    // a freshly started audio engine reports a wrong output time for its first moments: wait until it is really running
+    const ots = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
+    if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && !(ots.performanceTime > 0 && ots.contextTime > 0 && ac.currentTime - ots.contextTime < 0.2))) continue;
     const canSync = playing && m.data && m.data.beats.length, beats = canSync ? m.data.beats : null;
     const whenNow = canSync ? clkOutTime(ac, now + cal * 1000, now) : 0;     // the moment the song is heard at `pos`
     if (m.mode === "sync" && (!canSync || m.next >= beats.length)) {        // video paused / sought / ended: keep going at the same tempo
@@ -206,10 +214,13 @@ function clkTick() {
         if (when < ac.currentTime) continue;
         const last = mtLast(m);
         if (last && when - last.when < 0.55 * period) continue;           // too close to the click just played
-        mtPlay(m, when, clkAccent(m.n)); m.n++;
+        const nb = m.next < beats.length ? beats[m.next] : b + period * rate;
+        mtPlay(m, when, clkAccent(m.n), (nb - b) / rate); m.n++;
       }
     } else {
       if (!m.bpm) continue;
+      // switched on while the song plays but its clock is still settling (<1 s): wait, then start right on its beat
+      if (ytPlaying && !canSync && !mtLast(m) && m.data && m.data.beats.length && now - (m.onAt || 0) < 1500) continue;
       const period = mtPeriod(m);
       while (m.nextFree < ac.currentTime) { m.nextFree += period; m.n++; }   // fell behind: stay on the grid
       // while a video plays, plan only a little ahead so the metronome can follow it
@@ -227,7 +238,7 @@ function clkTick() {
             m.nextFree += Math.max(-0.12 * period, Math.min(0.12 * period, e));
           }
         }
-        mtPlay(m, m.nextFree, clkAccent(m.n)); m.n++; m.nextFree += period;
+        mtPlay(m, m.nextFree, clkAccent(m.n), period); m.n++; m.nextFree += period;
       }
     }
     m.queue = m.queue.filter((q) => q.when > ac.currentTime - 2);
@@ -261,7 +272,7 @@ let clkSrc = [];   // sources started by the current clkClick call
 function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len); clkSrc.push(o); return o; }
 function clkNoiseHit(ac, when, f, len) { const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + len); clkSrc.push(n); }
 function clkClick(when, accent, sound) {
-  const ac = CLK.ac, v = clkPref.vol / 100, s = sound || clkPref.sound; clkSrc = [];
+  const ac = CLK.ac, soft = accent === "soft", v = clkPref.vol / 100 * (soft ? 0.45 : 1), s = sound || clkPref.sound; clkSrc = []; accent = accent === true;
   if (s === "beep") { const g = clkEnv(ac, when, v * (accent ? 0.68 : 0.5), 0.09); clkTone(ac, when, "sine", accent ? 1320 : 880, g, 0.1); }
   else if (s === "wood") {
     const g = clkEnv(ac, when, v * (accent ? 1.08 : 0.8), 0.05);
@@ -285,5 +296,8 @@ function clkClick(when, accent, sound) {
 // hear the chosen sound and type: two bars
 function clkPreview(sound) {
   const ac = clkAudio(), t = ac.currentTime + 0.08, k = clkPref.meter > 1 ? clkPref.meter : 4;
-  for (let i = 0; i < 2 * k; i++) clkClick(t + i * 0.42, clkAccent(i, null), sound);
+  for (let i = 0; i < 2 * k; i++) {
+    clkClick(t + i * 0.42, clkAccent(i, null), sound);
+    if (clkPref.meter === 1) for (let j = 1; j < 4; j++) clkClick(t + i * 0.42 + j * 0.105, "soft", sound);
+  }
 }
