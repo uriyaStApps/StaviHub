@@ -57,7 +57,7 @@ function ytWatch() {
   }
 }
 // accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)
-const clkAccent = (n, down) => clkPref.meter === 1 ? n % 4 === 0 : clkPref.meter ? n % clkPref.meter === 0 : false;   // 1/4: accent on 1, then 2 3 4
+const clkAccent = (n, down) => clkPref.meter === 1 ? n % 4 === 3 : clkPref.meter ? n % clkPref.meter === 0 : false;   // 1/4: 1 2 3 4, accent on the 4
 delete clkPref.on;   // never starts by itself
 const CLK_SOUNDS = { click: "קליק", wood: "בלוק עץ", stick: "מקל על החישוק", hat: "היי-האט", cow: "פעמון (קאובל)", beep: "צפצוף" };
 const CLK_MIN = 0.5, CLK_MAX = 1.25, CLK_AHEAD = 0.5;
