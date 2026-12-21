@@ -91,6 +91,7 @@ function mtCreate(host, opts) {
       <button type="button" class="clk-pm" data-sp="1" aria-label="האץ ב-5%">+</button></span>
     <label class="clk-v">מטרונום <input type="range" min="0" max="100" value="${clkPref.vol}" data-clk="vol"></label>
     <label class="clk-v mt-yt" hidden>יוטיוב <input type="range" min="0" max="100" value="${clkPref.yt}" data-clk="yt"></label>
+    <button type="button" class="mt-one" hidden title="לחץ בדיוק כשאתה שומע את ה-1 של התיבה בשיר, וההדגשות יתיישרו לתיבות">🎯 ה-1 כאן</button>
     <button type="button" class="clk-big" hidden>⛶ הגדל</button>`;
   host.onclick = (e) => e.stopPropagation();
   m.btn = host.querySelector(".clk-on");
@@ -102,6 +103,7 @@ function mtCreate(host, opts) {
     if (el.dataset.clk === "yt") try { m.player?.setVolume(clkPref.yt); } catch (e) {}
   });
   host.querySelector(".clk-big").onclick = (e) => clkBig(m.card, e.currentTarget);
+  host.querySelector(".mt-one").onclick = () => mtMarkOne(m);
   if (!m.bpm && !m.youtubeId) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; }
   if (m.youtubeId) mtLoad(m);
   CLK.list.push(m);
@@ -113,7 +115,17 @@ async function mtLoad(m) {
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
-    if (m.data.downbeats) m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
+    if (m.data.downbeats) {
+      m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
+      // place of every song beat in its bar (0 = the bar's 1), so accents fall on the song's own 1 / 3 / 4
+      const bt = m.data.beats, first = bt.findIndex((b) => m.down.has(b.toFixed(3)));
+      if (first >= 0) { let k = 0; m.bar = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : k + 1))); }
+    }
+    if (!m.bar && m.data.beats.length) {      // no score for this song: the bars come from where he marked the 1 (saved per song)
+      const ph = Number(localStorage.getItem("drum_one_" + m.youtubeId));
+      if (localStorage.getItem("drum_one_" + m.youtubeId) != null) mtSetPhase(m, ph);
+      m.host.querySelector(".mt-one").hidden = false;
+    }
     mtPaint(m);
   }
 }
@@ -158,7 +170,24 @@ function mtReplanFree(m) {
   const last = mtLast(m);
   m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
 }
-function mtPlay(m, when, accent) { m.queue.push({ when, src: clkClick(when, accent) }); }
+function mtPlay(m, when, accent) { m.queue.push({ when, n: m.n, src: clkClick(when, accent) }); }
+function mtSetPhase(m, ph) { m.bar = m.data.beats.map((b, i) => (((i - ph) % 4) + 4) % 4); }
+// "the 1 is here": the song beat (or click) nearest to the tap becomes the bar's 1, so 1/4, 2/4 and 4/4 accent the song's own beats
+function mtMarkOne(m) {
+  const now = performance.now(), b = m.host.querySelector(".mt-one");
+  if (m.on && m.mode === "sync" && m.data && m.off != null) {
+    const pos = (m.rate || 1) * now / 1000 + m.off, bt = m.data.beats;
+    let j = 0; for (let i = 1; i < bt.length; i++) if (Math.abs(bt[i] - pos) < Math.abs(bt[j] - pos)) j = i;
+    const ph = j % 4; localStorage.setItem("drum_one_" + m.youtubeId, ph); mtSetPhase(m, ph);
+    const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004);                       // re-plan the next clicks with the new bars
+    if (m.queue.length < n0) { const last = mtLast(m), t = last ? (last.when - CLK.ac.currentTime) : 0; m.next = bt.findIndex((x) => x > pos + t + 0.01); if (m.next < 0) m.next = bt.length; }
+  } else if (m.on && CLK.ac) {                                                                   // metronome alone: the click nearest to the tap is the 1
+    const ts = CLK.ac.getOutputTimestamp(), at = ts.contextTime + (now - ts.performanceTime) / 1000;
+    let q = null; for (const x of m.queue) if (!q || Math.abs(x.when - at) < Math.abs(q.when - at)) q = x;
+    if (q) { mtCancel(m, q.when + 0.001); m.n = 1; m.nextFree = q.when + mtPeriod(m); }   // clicks after it are planned again, counting 2 3 4
+  } else { b.textContent = "🎯 הדלק מטרונום ולחץ על ה-1"; setTimeout(() => (b.textContent = "🎯 ה-1 כאן"), 2500); return; }
+  b.textContent = "✓ ה-1 נשמר"; setTimeout(() => (b.textContent = "🎯 ה-1 כאן"), 1500);
+}
 
 // YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
 // "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
@@ -233,6 +262,7 @@ function clkTick() {
         const last = mtLast(m);
         if (last && when - last.when < 0.55 * period) continue;           // too close to the click just played
         const nb = m.next < beats.length ? beats[m.next] : b + period * rate;
+        if (m.bar && [1, 2, 4].includes(clkPref.meter)) m.n = m.bar[m.next - 1];   // count with the song's bars
         mtPlay(m, when, clkAccent(m.n), (nb - b) / rate); m.n++;
       }
     } else {

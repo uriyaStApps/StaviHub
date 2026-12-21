@@ -1,0 +1,67 @@
+# drumStudy metronome: acceptance tests
+
+Run every test against the **live site** https://uriyastapps.github.io/StaviHub/drumStudy/ (add `?nc=<timestamp>` to skip the cache).
+
+## Rules for the tester
+- **Headless and silent.** Launch the browser headless with `--mute-audio`. Never play sound out loud.
+- **Never write live data.** Route `**/rest/v1/**` and abort every non-GET request.
+- **Measure clicks.** Hook `clkClick(when, accent, sound)`; `when` is in AudioContext time. Also hook `mtCancel(m, after)` and drop any logged click it cancels (`when > max(after, currentTime + 0.004)`), because those are never heard.
+- **Measure the song clock.** Read the YouTube player through `CLK.list[i].player` (`getCurrentTime`, `getPlayerState`). Find the song's beats at `beats/<youtubeId>.json`.
+- **Expect odd YouTube states.** Headless YouTube often reports state -1 while it plays, and then updates its time only every ~0.25 s. To estimate the true song time, use the first read of each new time value.
+- **Retry flaky runs.** Ads or stalls happen. If a run is spoiled by them, rerun it, and say so in the report.
+- **Required song:** "גשם חזק" (YouTube 0gDOtz-V4PE). Add at least one more song with a YouTube video.
+
+## 1. Metronome types (picker `#clk-meter` and the per-song `.mt-meter`)
+Every type plays one click per beat, never subdivisions.
+
+| Type | Clicks |
+|---|---|
+| ללא הדגשה | all clicks equal, no accent |
+| **1/4** | 1, 2, 3, **4 (accent)**: the accent falls on the 4th click |
+| 2/4 | **1 (accent)**, 2, **3 (accent)**, 4 |
+| 3/4 | accent on 1 of every 3 |
+| 4/4 | accent on 1 of every 4 |
+| 5/4 | accent on 1 of every 5 |
+| 6/8 | accent on 1 of every 6 |
+| 7/8 | accent on 1 of every 7 |
+
+- The type names are shown in exactly this order.
+- A change of type in one place shows everywhere.
+- The accent pattern keeps counting correctly through every YouTube start, pause, resume and seek.
+
+## 2. Metronome alone
+- It ticks at the song's BPM, with even intervals (±2 ms).
+- A song without YouTube ticks at its typed BPM.
+
+## 3. YouTube first, then the metronome
+- The first click comes within one beat of switching on.
+- Every click is within ±10 ms of a song beat (the beats file, mapped through the YouTube clock).
+
+## 4. Metronome first, then the song started in the middle (his main case)
+- When the song starts, the metronome is on the song's beats within 2 s of the video's time starting to move.
+- After that, every click is within ±10 ms of a song beat.
+- No double click: no interval under 55% of a beat.
+- No stop: no interval over 160% of a beat.
+- At most one irregular interval, at the moment it locks.
+- In an intro without drums, it keeps the tempo and does not go silent.
+
+## 5. Pause, resume, seek
+- **Pause YouTube:** the metronome keeps going at the same tempo, without a stop or a double click.
+- **Resume:** it is back on the beats within 2 s, with the same limits as test 4.
+- **Seek into the middle of the song:** it is back on the beats within 2 s.
+
+## 6. Speed
+- One speed control changes the YouTube speed and the metronome together.
+- At 95% speed, the clicks stay on the beats.
+
+## 7. Volume
+- Normal clicks are not turned down by the limiter. For gain ≤ 0.8, the WaveShaper curve is the identity.
+- The default type ("ללא הדגשה") is not quieter than an accented type's normal click.
+
+## 8. General
+- No page errors. A console `ERR_FAILED` from the blocked POST is expected.
+- The songs tab loads at 1280 and 390 px wide.
+- The notation renders.
+- Starting a second video pauses the first.
+
+Report every test as PASS or FAIL, with the numbers (intervals, errors in ms).
