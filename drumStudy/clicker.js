@@ -194,14 +194,14 @@ function clkTick() {
       try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
       // YouTube sometimes reports -1 / 3 while the video really plays: trust its clock when it moves at the playback rate
       // (its time updates in steps of ~0.25 s, so judge over a whole second)
-      if (m.mvP == null || now - m.mvP > 1000 || state === 2 || state === 0) {
+      if (m.mvP == null || now - m.mvP > 600 || state === 2 || state === 0) {
         m.moving = m.mvP != null && state !== 2 && state !== 0 && now - m.mvP < 2500 && yt > m.mvT && Math.abs((yt - m.mvT) - rate * (now - m.mvP) / 1000) < 0.3;
         m.mvT = yt; m.mvP = now;
       }
       if (state !== 1 && m.moving) state = 1;
       ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
-      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 1000; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
+      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
     }
     if (!m.on || !CLK.ac) continue;
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
@@ -216,8 +216,14 @@ function clkTick() {
       mtCancel(m, ac.currentTime + 0.004);
       const last = mtLast(m); m.nextFree = last ? last.when + mtPeriod(m) : ac.currentTime + 0.05; m.mode = "free";
     }
-    if (m.mode === "free" && canSync && !mtLast(m)) {                     // switched on while the video plays: start right on its beats
-      m.next = beats.findIndex((b) => b >= pos + 0.03); if (m.next < 0) m.next = beats.length; else m.mode = "sync";
+    if (m.mode === "free" && canSync) {                                   // the song's clock is known: jump straight onto its beats
+      const t0 = pos + (ac.currentTime + 0.006 - whenNow) * rate;        // earliest song beat that can still be scheduled
+      const j = beats.findIndex((b) => b >= t0);
+      // (in an intro without beats keep the tempo until the song's beats are near)
+      if (j >= 0 && beats[j] - t0 < 1.1 * mtPeriod(m) * rate) {
+        const n0 = m.queue.length; mtCancel(m, ac.currentTime + 0.004); m.n -= n0 - m.queue.length;   // accents keep counting from the last click heard
+        m.next = j; m.mode = "sync";
+      }
     }
     if (m.mode === "sync") {
       const period = mtPeriod(m);
@@ -238,18 +244,6 @@ function clkTick() {
       // while a video plays, plan only a little ahead so the metronome can follow it
       const ahead = m.player ? 0.2 : CLK_AHEAD;
       while (m.nextFree < ac.currentTime + ahead) {
-        if (canSync) {
-          // slide onto the song's beat: move each click at most 12% of a beat toward the nearest song beat, then lock on
-          const sp = pos + (m.nextFree - whenNow) * rate;
-          let j = beats.findIndex((b) => b >= sp); if (j < 0) j = beats.length - 1;
-          if (j > 0 && sp - beats[j - 1] < beats[j] - sp) j--;
-          const songBeat = 60 / (m.bpm || 100);
-          if (Math.abs(beats[j] - sp) < 0.6 * songBeat) {                  // (in a long intro without beats: just keep the tempo)
-            const e = (whenNow + (beats[j] - pos) / rate) - m.nextFree;
-            if (Math.abs(e) < 0.004) { m.mode = "sync"; m.next = j; break; }
-            m.nextFree += Math.max(-0.12 * period, Math.min(0.12 * period, e));
-          }
-        }
         mtPlay(m, m.nextFree, clkAccent(m.n), period); m.n++; m.nextFree += period;
       }
     }
