@@ -149,7 +149,7 @@ function mtToggle(m) {
   mtPaint(m);
 }
 function mtSpeed(m, r) {
-  m.speed = r; m.spAt = performance.now();
+  m.speed = r; m.spAt = performance.now(); m.rs = null; m.rateReal = null;   // measure the real speed again from scratch
   try { m.player?.setPlaybackRate(r); } catch (e) {}
   mtPaint(m);
   if (m.on && m.mode === "free") mtReplanFree(m);
@@ -252,9 +252,9 @@ function clkTick() {
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
     // a freshly started audio engine reports a wrong output time for its first moments: wait until it is really running
     const ots = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
-    if (ots && ots.performanceTime > 0 && ots.contextTime > 0 && CLK.ctx0 != null && ots.contextTime !== CLK.ctx0) CLK.audioOk = true;   // output clock seen moving
+    if (ots && ots.performanceTime > 0 && ots.contextTime > 0 && CLK.ctx0 != null && ots.contextTime !== CLK.ctx0 && !CLK.audioOk) { CLK.audioOk = true; CLK.okAt = now; }   // output clock seen moving
     if (ots) CLK.ctx0 = ots.contextTime;
-    if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && !CLK.audioOk)) continue;
+    if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && (!CLK.audioOk || now - CLK.okAt < 300))) continue;   // its output clock settles in the first ~0.3 s
     const canSync = playing && m.data && m.data.beats.length, beats = canSync ? m.data.beats : null;
     const whenNow = canSync ? clkOutTime(ac, now + cal * 1000, now) : 0;     // the moment the song is heard at `pos`
     if (m.mode === "sync" && (!canSync || m.next >= beats.length)) {        // video paused / sought / ended: keep going at the same tempo
