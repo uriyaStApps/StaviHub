@@ -149,7 +149,7 @@ function mtToggle(m) {
   mtPaint(m);
 }
 function mtSpeed(m, r) {
-  m.speed = r;
+  m.speed = r; m.spAt = performance.now();
   try { m.player?.setPlaybackRate(r); } catch (e) {}
   mtPaint(m);
   if (m.on && m.mode === "free") mtReplanFree(m);
@@ -222,12 +222,28 @@ function clkTick() {
       let state, yt;
       try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
       // YouTube sometimes reports -1 / 3 while the video really plays: trust its clock when it moves at the playback rate
-      // (its time updates in steps of ~0.25 s, so judge over a whole second)
-      if (m.mvP == null || now - m.mvP > 600 || state === 2 || state === 0) {
-        m.moving = m.mvP != null && state !== 2 && state !== 0 && now - m.mvP < 2500 && yt > m.mvT && Math.abs((yt - m.mvT) - rate * (now - m.mvP) / 1000) < 0.3;
-        m.mvT = yt; m.mvP = now;
-      }
+      // (its time then updates in steps of ~0.25 s: moving = it stepped forward by a plausible amount within the last 0.7 s)
+      if (state === 2 || state === 0) { m.moving = false; m.mvY = null; }
+      else if (yt !== m.mvY) { m.moving = m.mvY != null && yt > m.mvY && yt - m.mvY < 0.3 + 1.5 * rate * (now - m.mvP) / 1000; m.mvY = yt; m.mvP = now; }
+      else if (now - m.mvP > 700) m.moving = false;
       if (state !== 1 && m.moving) state = 1;
+      // YouTube may report a speed it does not play (e.g. 0.95 where only 0.75 / 1 exist): measure the real speed from its clock
+      if (state === 1 && yt !== m.rsLast) {
+        const r = m.rs || (m.rs = []), p = r[r.length - 1];
+        // seek / stall / long silence of the clock: start the measurement again
+        if (p && (now - p[0] > 700 || Math.abs((yt - p[1]) - (m.rateUsed || rate) * (now - p[0]) / 1000) > 0.4)) { r.length = 0; m.rateReal = null; }
+        r.push([now, yt]); m.rsLast = yt; while (r.length > 2 && now - r[0][0] > 5000) r.shift();
+        if (r.length > 10 && now - r[0][0] > 3000) {
+          let sx = 0, sy = 0, sxx = 0, sxy = 0; for (const [a, b] of r) { const x = (a - r[0][0]) / 1000; sx += x; sy += b; sxx += x * x; sxy += x * b; }
+          const k = r.length, slope = (k * sxy - sx * sy) / (k * sxx - sx * sx), c0 = (sy - slope * sx) / k;
+          const fit = r.every(([a, b]) => Math.abs(b - (c0 + slope * (a - r[0][0]) / 1000)) < 0.05);   // a clean straight line only
+          if (fit) m.rateReal = Math.abs(slope - rate) > 0.04 ? Math.round(slope * 20) / 20 : null;
+        }
+      } else if (state !== 1) { m.rs = null; m.rateReal = null; }
+      if (m.rateReal) rate = m.rateReal;
+      // YouTube may round the chosen speed (0.95 -> 0.9 / 1): show and keep the speed that really plays
+      if (state === 1 && now - (m.spAt || 0) > 1500 && Math.abs(m.speed - rate) > 0.001) { m.speed = rate; mtPaint(m); }
+      m.rateUsed = rate;
       ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
       if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
@@ -249,18 +265,18 @@ function clkTick() {
       const t0 = pos + (ac.currentTime + 0.006 - whenNow) * rate;        // earliest song beat that can still be scheduled
       const j = beats.findIndex((b) => b >= t0);
       // (in an intro without beats keep the tempo until the song's beats are near)
-      if (j >= 0 && beats[j] - t0 < 1.1 * mtPeriod(m) * rate) {
+      if (j >= 0 && (!mtLast(m) || beats[j] - t0 < 0.3 * rate)) {                      // jump when the next song beat is about to be planned (no hole before it)
         const n0 = m.queue.length; mtCancel(m, ac.currentTime + 0.004); m.n -= n0 - m.queue.length;   // accents keep counting from the last click heard
         m.next = j; m.mode = "sync";
       }
     }
     if (m.mode === "sync") {
       const period = mtPeriod(m);
-      while (m.next < beats.length && beats[m.next] <= pos + 0.15 * rate) {
+      while (m.next < beats.length && beats[m.next] <= pos + 0.35 * rate) {   // plan 0.35 s ahead: a busy computer does not drop a beat
         const b = beats[m.next++], when = whenNow + (b - pos) / rate;
         if (when < ac.currentTime) continue;
         const last = mtLast(m);
-        if (last && when - last.when < 0.55 * period) continue;           // too close to the click just played
+        if (last && when - last.when < 0.5 * period) continue;            // too close to the click just played (keeps the one jump onto the song within half a beat)
         const nb = m.next < beats.length ? beats[m.next] : b + period * rate;
         if (m.bar && [1, 2, 4].includes(clkPref.meter)) m.n = m.bar[m.next - 1];   // count with the song's bars
         mtPlay(m, when, clkAccent(m.n), (nb - b) / rate); m.n++;
@@ -272,7 +288,7 @@ function clkTick() {
       const period = mtPeriod(m);
       while (m.nextFree < ac.currentTime) { m.nextFree += period; m.n++; }   // fell behind: stay on the grid
       // while a video plays, plan only a little ahead so the metronome can follow it
-      const ahead = m.player ? 0.2 : CLK_AHEAD;
+      const ahead = m.player ? 0.35 : CLK_AHEAD;
       while (m.nextFree < ac.currentTime + ahead) {
         mtPlay(m, m.nextFree, clkAccent(m.n), period); m.n++; m.nextFree += period;
       }
