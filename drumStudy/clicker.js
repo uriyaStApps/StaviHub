@@ -257,7 +257,7 @@ function clkTick() {
       m.rateUsed = rate;
       ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
-      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600; if (m.off != null && Math.abs(off - m.off) > 0.08) { m.next = 0; if (m.mode === "sync" && CLK.ac) { const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004); m.n -= n0 - m.queue.length; } } m.off = off; }   // song clock corrected: re-plan the clicks not yet heard
+      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600 && m.offs && m.offs.length >= 4; if (m.off != null && Math.abs(off - m.off) > 0.08) { m.next = 0; if (m.mode === "sync" && CLK.ac) { const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004); m.n -= n0 - m.queue.length; } } m.off = off; }   // song clock corrected: re-plan the clicks not yet heard
     }
     if (!m.on || !CLK.ac) continue;
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
@@ -288,7 +288,7 @@ function clkTick() {
         const b = beats[m.next++], when = whenNow + (b - pos) / rate;
         if (when < ac.currentTime) continue;
         const last = mtLast(m);
-        if (last && when - last.when < 0.5 * period) continue;            // too close to the click just played (keeps the one jump onto the song within half a beat)
+        if (last && when - last.when < 0.55 * period) continue;            // too close to the click just played (keeps the one jump onto the song within half a beat)
         const nb = m.next < beats.length ? beats[m.next] : b + period * rate;
         if (m.bar && [1, 2, 4].includes(clkPref.meter)) m.n = m.bar[m.next - 1];   // count with the song's bars
         mtPlay(m, when, clkAccent(m.n), (nb - b) / rate); m.n++;
