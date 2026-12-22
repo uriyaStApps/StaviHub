@@ -246,7 +246,7 @@ function clkTick() {
       m.rateUsed = rate;
       ytPlaying = state === 1;
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
-      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600; if (m.off != null && Math.abs(off - m.off) > 0.08) m.next = 0; m.off = off; }
+      if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600; if (m.off != null && Math.abs(off - m.off) > 0.08) { m.next = 0; if (m.mode === "sync" && CLK.ac) { const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004); m.n -= n0 - m.queue.length; } } m.off = off; }   // song clock corrected: re-plan the clicks not yet heard
     }
     if (!m.on || !CLK.ac) continue;
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
