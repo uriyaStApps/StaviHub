@@ -287,6 +287,7 @@ function clkTick() {
       // switched on while the song plays but its clock is still settling (<1 s): wait, then start right on its beat
       if (ytPlaying && !canSync && !mtLast(m) && m.data && m.data.beats.length && now - (m.onAt || 0) < 1500) continue;
       const period = mtPeriod(m);
+      if (!mtLast(m) && m.nextFree < ac.currentTime + 0.03) m.nextFree = ac.currentTime + 0.03;   // nothing heard yet: the first click is the 1
       while (m.nextFree < ac.currentTime) { m.nextFree += period; m.n++; }   // fell behind: stay on the grid
       // while a video plays, plan only a little ahead so the metronome can follow it
       const ahead = m.player ? 0.35 : CLK_AHEAD;
