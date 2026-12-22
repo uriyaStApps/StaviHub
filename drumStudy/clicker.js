@@ -191,12 +191,22 @@ function mtMarkOne(m) {
 
 // YouTube clock. getCurrentTime() is jittery (relayed from the iframe by messages), so we keep a smoothed
 // "song position = rate * performance.now() + offset": the median offset of the last ~1 s of readings, reset on a seek.
+// YouTube sends its time to the page by messages (every ~0.25 s in some states). Note the arrival moment of each new value,
+// so the song clock does not depend on when our 25 ms tick happens to look (that delay was fixed per run: 0-25 ms late).
+function clkHookYt() {
+  if (CLK.ytHooked) return; CLK.ytHooked = true;   // added after YouTube's own listener, so the player has the new value when we read it
+  window.addEventListener("message", (e) => {
+    if (!/youtube/.test(e.origin)) return;
+    const t = performance.now();
+    for (const m of CLK.list) if (m.player && m.player.getCurrentTime) { try { const y = m.player.getCurrentTime(); if (y !== m.ytSeen) { m.ytSeen = y; m.ytAt = t; } } catch (err) {} }
+  });
+}
 function clkSongClock(m, yt, rate, now) {
   // Normally YouTube's time is fresh at every read. In some states it only updates every ~0.25 s: then a read that did not
   // change is stale (ignore it), and a fresh read is late by 0-25 ms (one tick), so the top of the range is the true clock.
   if (m.offs && m.offs.length && yt === m.lastYt) { m.nSame = (m.nSame || 0) * 0.98 + 1; return m.offEst; }
   m.nNew = (m.nNew || 0) * 0.98 + 1; m.lastYt = yt;
-  const off = yt - rate * now / 1000;
+  const off = yt - rate * (m.ytSeen === yt && m.ytAt ? m.ytAt : now) / 1000;   // the moment YouTube delivered this time, not the moment we looked
   if (m.offs && m.offs.length && Math.abs(off - m.offEst) > 0.08) m.offs = null;   // seek / stall -> restart
   if (!m.offs) { m.since = now; m.nSame = 0; m.nNew = 1; }
   m.offs = m.offs || []; m.offs.push(off); if (m.offs.length > 40) m.offs.shift();
@@ -219,6 +229,7 @@ function clkTick() {
     // follow the video clock whenever it plays (also while the metronome is off, so switching on is instant)
     let playing = false, pos = 0, rate = 1, ytPlaying = false;
     if (m.player) {
+      clkHookYt();
       let state, yt;
       try { state = m.player.getPlayerState(); yt = m.player.getCurrentTime(); rate = m.player.getPlaybackRate?.() || 1; } catch (e) { state = -1; }
       // YouTube sometimes reports -1 / 3 while the video really plays: trust its clock when it moves at the playback rate
