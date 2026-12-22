@@ -17,7 +17,7 @@ Every type plays one click per beat, never subdivisions.
 | Type | Clicks |
 |---|---|
 | ללא הדגשה | all clicks equal, no accent |
-| **1/4** | 1, 2, 3, **4 (accent)**: the accent falls on the 4th click |
+| **1/4** | **1 (accent)**, 2, 3, 4: the accent falls on the 1st quarter of every bar |
 | 2/4 | **1 (accent)**, 2, **3 (accent)**, 4 |
 | 3/4 | accent on 1 of every 3 |
 | 4/4 | accent on 1 of every 4 |
@@ -29,11 +29,11 @@ Every type plays one click per beat, never subdivisions.
 - A change of type in one place shows everywhere.
 - The accent pattern keeps counting correctly through every YouTube start, pause, resume and seek.
 - **Songs whose bars are known from the score** (`downbeats` in the beats file, e.g. גשם חזק): while the song plays, accents fall on the song's own bar beats.
-  - 1/4: on beat 4 of the bar.
+  - 1/4: on beat 1 of the bar.
   - 2/4: on beats 1 and 3.
   - 4/4: on beat 1.
 - **Other songs:** the "🎯 ה-1 כאן" button is shown.
-  - Pressing it on a song beat makes that beat the 1, and 1/4 accents fall 3 beats after it, every 4 beats.
+  - Pressing it on a song beat makes that beat the 1, and 1/4 accents fall on it, every 4 beats.
   - The mark is saved per song.
 
 ## 2. Metronome alone

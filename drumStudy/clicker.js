@@ -57,7 +57,7 @@ function ytWatch() {
   }
 }
 // accent of beat number n (counted since the metronome was switched on; the count carries on through YouTube start/pause)
-const clkAccent = (n, down) => clkPref.meter === 1 ? n % 4 === 3 : clkPref.meter ? n % clkPref.meter === 0 : false;   // 1/4: 1 2 3 4, accent on the 4
+const clkAccent = (n, down) => clkPref.meter === 1 ? n % 4 === 0 : clkPref.meter ? n % clkPref.meter === 0 : false;   // 1/4: accent on the 1st quarter of every bar (1 2 3 4)
 delete clkPref.on;   // never starts by itself
 const CLK_SOUNDS = { click: "קליק", wood: "בלוק עץ", stick: "מקל על החישוק", hat: "היי-האט", cow: "פעמון (קאובל)", beep: "צפצוף" };
 const CLK_MIN = 0.5, CLK_MAX = 1.25, CLK_AHEAD = 0.5;
@@ -254,6 +254,7 @@ function clkTick() {
     const ots = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
     if (ots && ots.performanceTime > 0 && ots.contextTime > 0 && CLK.ctx0 != null && ots.contextTime !== CLK.ctx0 && !CLK.audioOk) { CLK.audioOk = true; CLK.okAt = now; }   // output clock seen moving
     if (ots) CLK.ctx0 = ots.contextTime;
+    if (ac.state === "running" && !CLK.audioOk) { if (!CLK.runAt) CLK.runAt = now; else if (now - CLK.runAt > 800) { CLK.audioOk = true; CLK.okAt = now - 300; } }   // never stay silent if a device does not report its output clock
     if (ac.state !== "running" || ac.currentTime < 0.05 || (ots && (!CLK.audioOk || now - CLK.okAt < 300))) continue;   // its output clock settles in the first ~0.3 s
     const canSync = playing && m.data && m.data.beats.length, beats = canSync ? m.data.beats : null;
     const whenNow = canSync ? clkOutTime(ac, now + cal * 1000, now) : 0;     // the moment the song is heard at `pos`
