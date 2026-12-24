@@ -111,7 +111,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=4`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=5`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
@@ -122,7 +122,7 @@ async function mtLoad(m) {
       if (first >= 0) { let k = 0; m.bar = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : k + 1))); }
     }
     if (!m.bar && m.data.beats.length) {      // no score for this song: the bars come from where he marked the 1 (saved per song)
-      const ph = Number(localStorage.getItem("drum_one_" + m.youtubeId));
+      const ph = (Number(localStorage.getItem("drum_one_" + m.youtubeId)) + (m.data.markShift || 0)) % 4;   // marks saved before the beat files were rebuilt keep their place
       if (localStorage.getItem("drum_one_" + m.youtubeId) != null) mtSetPhase(m, ph);
       m.host.querySelector(".mt-one").hidden = false;
     }
@@ -178,7 +178,7 @@ function mtMarkOne(m) {
   if (m.on && m.mode === "sync" && m.data && m.off != null) {
     const pos = (m.rate || 1) * now / 1000 + m.off, bt = m.data.beats;
     let j = 0; for (let i = 1; i < bt.length; i++) if (Math.abs(bt[i] - pos) < Math.abs(bt[j] - pos)) j = i;
-    const ph = j % 4; localStorage.setItem("drum_one_" + m.youtubeId, ph); mtSetPhase(m, ph);
+    const ph = j % 4; localStorage.setItem("drum_one_" + m.youtubeId, (ph - (m.data.markShift || 0) + 4) % 4); mtSetPhase(m, ph);
     const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004);                       // re-plan the next clicks with the new bars
     if (m.queue.length < n0) { const last = mtLast(m), t = last ? (last.when - CLK.ac.currentTime) : 0; m.next = bt.findIndex((x) => x > pos + t + 0.01); if (m.next < 0) m.next = bt.length; }
   } else if (m.on && CLK.ac) {                                                                   // metronome alone: the click nearest to the tap is the 1
