@@ -111,7 +111,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=5`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=6`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
