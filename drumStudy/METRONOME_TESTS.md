@@ -86,7 +86,8 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - When YouTube starts while the metronome is already running, at most one bar changes length, and from then on the accent is on the song's 1.
 - "🎯 ה-1 כאן" (songs without a score) moves the 1 and is remembered for the song.
 - Therefore I Am: a 2-beat bar sits in the quiet break (about 2:20), so the 1 moves there.
-- Every beat file has `dur` (the song's length). If YouTube reports another length (an ad), the metronome must not follow that clock.
+- Every beat file has `dur` (the song's length). If YouTube's `progressState.duration` message gives another length (an ad; `getDuration()` keeps giving the song's length then), the metronome must not follow that clock.
 - A song may change tempo: compare the pulse of the audio with the file in every part (בורא קדושים goes from 120 to about 98 BPM at 5:46).
 - "🎯 ה-1 כאן" without a playing video must say that it is not saved.
+- Therefore I Am: where exactly the 1 moves is not proven between 2:21 and 2:51.
 - No clear pulse or 1 to measure: I Will Survive 2:28-3:16 and from 3:32, אני חופשי from 6:20. בביתך: 1 or 3 not proven after 1:10. Sledgehammer: the 1 is likely, not proven.

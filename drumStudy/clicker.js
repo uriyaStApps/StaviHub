@@ -199,6 +199,9 @@ function clkHookYt() {
   window.addEventListener("message", (e) => {
     if (!/youtube/.test(e.origin)) return;
     const t = performance.now();
+    // the length of what really plays now (during an ad getDuration() still gives the song's length)
+    let len = 0; try { len = (typeof e.data === "string" ? JSON.parse(e.data) : e.data)?.info?.progressState?.duration || 0; } catch (err) {}
+    if (len) for (const m of CLK.list) { try { if (m.player && m.player.getIframe().contentWindow === e.source) m.ytLen = len; } catch (err) {} }
     for (const m of CLK.list) if (m.player && m.player.getCurrentTime) { try { const y = m.player.getCurrentTime(); if (y !== m.ytSeen) { m.ytSeen = y; m.ytAt = t; } } catch (err) {} }
   });
 }
@@ -240,7 +243,7 @@ function clkTick() {
       else if (now - m.mvP > 700) m.moving = false;
       if (state !== 1 && m.moving) state = 1;
       // an ad has its own clock and length: do not follow it, wait for the song itself
-      if (state === 1 && m.data && m.data.dur) { let d = 0; try { d = m.player.getDuration() || 0; } catch (e) {} if (d && Math.abs(d - m.data.dur) > 3) { state = 3; m.moving = false; } }
+      if (state === 1 && m.data && m.data.dur) { let d = 0; try { d = m.ytLen || m.player.getDuration() || 0; } catch (e) {} if (d && Math.abs(d - m.data.dur) > 3) { state = 3; m.moving = false; } }
       // YouTube may report a speed it does not play (e.g. 0.95 where only 0.75 / 1 exist): measure the real speed from its clock
       if (state === 1 && yt !== m.rsLast) {
         const r = m.rs || (m.rs = []), p = r[r.length - 1];
