@@ -85,4 +85,5 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - The 1 is checked against the audio in two independent ways: where the chords change, and where the kick/snare pattern of the bar repeats. Both must agree through the whole song, not only on average.
 - When YouTube starts while the metronome is already running, at most one bar changes length, and from then on the accent is on the song's 1.
 - "🎯 ה-1 כאן" (songs without a score) moves the 1 and is remembered for the song.
-- Open: Therefore I Am (1 or 3 not settled); the quiet or spoken endings of I Will Survive (from 2:28), אני חופשי (from 6:15) and בורא קדושים (from 6:00).
+- Therefore I Am: a 2-beat bar sits in the quiet break (about 2:20), so the 1 moves there.
+- Open: the quiet or spoken endings of I Will Survive (from 2:28), אני חופשי (from 6:15) and בורא קדושים (from 6:00).
