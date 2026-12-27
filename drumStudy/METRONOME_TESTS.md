@@ -78,3 +78,11 @@ Comparing clicks with beats/<id>.json is NOT enough: in 2026-12 that file itself
 - For every song with a beat file: the drum hits measured in the song's audio must sit on the beats from the first drum bar to the last (draw one row per bar; the kick/snare lines must be straight, with no drift).
 - Songs with a score: the written kick and snare pattern must match the audio best at a shift of 0 beats, so the 1 of the bar is the real 1.
 - On the live site: map each click to the video's time and compare it with the drum hits in the audio, at the start, middle and end of the song.
+
+## 10. The 1 of every song (added 2026-12-27)
+Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 accent fell on a random beat.
+- Every beat file must have `downbeats`. No song may be left without them.
+- The 1 is checked against the audio in two independent ways: where the chords change, and where the kick/snare pattern of the bar repeats. Both must agree through the whole song, not only on average.
+- When YouTube starts while the metronome is already running, at most one bar changes length, and from then on the accent is on the song's 1.
+- "🎯 ה-1 כאן" (songs without a score) moves the 1 and is remembered for the song.
+- Open: Therefore I Am (1 or 3 not settled); the quiet or spoken endings of I Will Survive (from 2:28), אני חופשי (from 6:15) and בורא קדושים (from 6:00).
