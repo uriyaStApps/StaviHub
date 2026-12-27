@@ -111,7 +111,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=8`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=9`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
@@ -119,7 +119,7 @@ async function mtLoad(m) {
       m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
       // place of every song beat in its bar (0 = the bar's 1), so accents fall on the song's own 1 / 3 / 4
       const bt = m.data.beats, first = bt.findIndex((b) => m.down.has(b.toFixed(3)));
-      if (first >= 0) { let k = 0; m.auto = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : Math.min(3, k + 1)))); }
+      if (first >= 0) { let k = 0; m.auto = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : (k + 1) % 4))); }
     }
     if (m.data.beats.length) {      // his own mark of the 1 (kept per song as a shift) wins over the 1 found in the audio
       if (!m.auto) m.auto = m.data.beats.map((b, i) => i % 4);
@@ -185,6 +185,7 @@ function mtMarkOne(m) {
     const ts = CLK.ac.getOutputTimestamp(), at = ts.contextTime + (now - ts.performanceTime) / 1000;
     let q = null; for (const x of m.queue) if (!q || Math.abs(x.when - at) < Math.abs(q.when - at)) q = x;
     if (q) { mtCancel(m, q.when + 0.001); m.n = 1; m.nextFree = q.when + mtPeriod(m); }   // clicks after it are planned again, counting 2 3 4
+    if (m.youtubeId) { b.textContent = "✓ נספר מכאן (לשמירה לשיר: הפעל את היוטיוב)"; setTimeout(() => (b.textContent = "🎯 ה-1 כאן"), 2500); return; }
   } else { b.textContent = "🎯 הדלק מטרונום ולחץ על ה-1"; setTimeout(() => (b.textContent = "🎯 ה-1 כאן"), 2500); return; }
   b.textContent = "✓ ה-1 נשמר"; setTimeout(() => (b.textContent = "🎯 ה-1 כאן"), 1500);
 }
@@ -238,6 +239,8 @@ function clkTick() {
       else if (yt !== m.mvY) { m.moving = m.mvY != null && yt > m.mvY && yt - m.mvY < 0.3 + 1.5 * rate * (now - m.mvP) / 1000; m.mvY = yt; m.mvP = now; }
       else if (now - m.mvP > 700) m.moving = false;
       if (state !== 1 && m.moving) state = 1;
+      // an ad has its own clock and length: do not follow it, wait for the song itself
+      if (state === 1 && m.data && m.data.dur) { let d = 0; try { d = m.player.getDuration() || 0; } catch (e) {} if (d && Math.abs(d - m.data.dur) > 3) { state = 3; m.moving = false; } }
       // YouTube may report a speed it does not play (e.g. 0.95 where only 0.75 / 1 exist): measure the real speed from its clock
       if (state === 1 && yt !== m.rsLast) {
         const r = m.rs || (m.rs = []), p = r[r.length - 1];
