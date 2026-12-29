@@ -64,7 +64,9 @@ const NOTATION_PATHS = {
  "drum/1795785814531-o0nhof.jpg": "notation/san-diego.json",
  "drum/1796316018508-geshem.pdf": "notation/geshem-hazak.json",
  "drum/1795785816775-6m7v1g.jpg": "notation/virtual-insanity.json",
- "drum/1796831635861-its-my-life.pdf": "notation/its-my-life.json"
+ "drum/1796831635861-its-my-life.pdf": "notation/its-my-life.json",
+ "drum/1798567200000-sister-golden-hair.pdf": "notation/sister-golden-hair.json",
+ "drum/1798567200001-butterfly-singles.pdf": "notation/butterfly-singles.json"
 };
 function notationForFile(f) {
   if (typeof f === "string") return NOTATION_FILES[f.trim()] || null;
@@ -170,6 +172,7 @@ function drawBar(VF, ctx, x, y, w, barText, opts) {
 // Renders a transcription into `el` as a white printed page: bars flow across full lines (4 per line on desktop),
 // each section starts with its boxed name above the bar, repeat count and remarks next to it.
 function renderNotation(el, data) {
+  if (data.rows) return renderExact(el, data);  // page-faithful layout (notation-exact.js)
   const VF = Vex.Flow;
   const esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   el.innerHTML = `<div class="nt-top"><h2>${esc2(data.title || data.song)}</h2>${data.artist ? `<div class="nt-artist">${esc2(data.artist)}</div>` : ""}${data.tempo ? `<div class="nt-tempo">♩ = ${esc2(data.tempo)}</div>` : ""}</div>`

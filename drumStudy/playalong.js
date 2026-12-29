@@ -1,9 +1,9 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
-const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json"]);
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json", "notation/sister-golden-hair.json"]);
 // Display timing: the score is drawn LEAD seconds ahead of the YouTube clock (frame + perception), lines scroll SCROLL_AHEAD early.
 const PA_LEAD = 0.06, PA_SCROLL_AHEAD = 0.6;
-const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים" };
+const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים", D: "קראש", E: "רייד", N: "טמבורין" };
 const pa = { names: false, clock: { yt: -1, perf: 0, shown: 0 }, lastBar: -1, loop: null, pick: null, isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
