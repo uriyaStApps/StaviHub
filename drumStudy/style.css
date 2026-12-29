@@ -131,7 +131,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(245, 165, 74
 .nt-top { text-align: center; position: relative; margin-bottom: 6px; }
 .nt-top h2 { margin: 0; font-size: 34px; font-weight: 400; letter-spacing: .5px; }
 .nt-artist { text-align: right; font-size: 15px; margin-top: 2px; }
-.nt-tempo { text-align: left; font-size: 15px; }
+.nt-tempo { direction: ltr; text-align: left; font-size: 15px; }
 .nt-note { font: 13px Heebo, sans-serif; color: #8a4b00; background: #fff4e5; padding: 6px 10px; border-radius: 6px; margin: 8px 0; direction: rtl; }
 .nt-sec { margin: 16px 0 0; display: flex; gap: 10px; align-items: baseline; direction: ltr; }
 .nt-box { border: 1px solid #111; padding: 0 5px; font-size: 13px; text-transform: uppercase; direction: rtl; }
