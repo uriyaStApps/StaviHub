@@ -100,3 +100,9 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
   - Beautiful Day: the verses marked N.C. are empty on the sheet, so there the bars rest on the beat only. Use Somebody: 1:00-1:15 is weaker.
   - Paint It Black: sheet and recording part after about 1:26, so there is no play-along. The metronome's 1 after that point is not proven.
 - 25 songs (ids 70-94) have only YouTube and a link to the sheet: no PDF, no beats file yet.
+- 65 songs added at the end of 2026-12-30 (ids 95-155 and rows 81, 83, 88, 89; files marked `batch:61`): beats and the 1 come from the recording only, no play-along yet.
+  - Times Like These: the 1 follows the sheet, including the ten 7/4 bars; the sheet ends at 3:26 and after that (free cymbals) the beats are not proven.
+  - The 1 is likely, not proven: You're My Best Friend, I Got You (I Feel Good), Everybody Praise The Lord, I Won't Back Down (1 or 3), Rockin' Robin.
+  - Bars of unusual length were detected in the audio, not checked against the sheet: Message In A Bottle, True, Carry On Wayward Son, Be Yourself, Livin' on a Prayer.
+  - The Chocolate and Satellite sheets are of live versions; the recording differs from them.
+- PDF sheets are drawn page by page with vendor/pdfjs (phones show no PDF inside an iframe). Check with ~/drum-wip/tests/pdfview.py: every page drawn, none blank.
