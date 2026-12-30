@@ -291,10 +291,50 @@ async function viewFile(id, original = false) {
   const mime = String(f.mime || "");
   $("view-body").innerHTML = mime.startsWith("image/") ? `<img src="${esc(url)}" alt="${esc(f.title)}">`
     : mime.startsWith("audio/") ? `<audio controls autoplay src="${esc(url)}" style="width:min(600px,90%)"></audio>`
-    : `<iframe src="${esc(url)}" title="${esc(f.title)}"></iframe>`;
+    : `<p class="pdf-msg" role="status">טוען תווים…</p>`;
+  $("view-body").classList.remove("pdf");
   $("view-dlg").showModal();
+  if (!mime.startsWith("image/") && !mime.startsWith("audio/")) showPdf(url, f.title);
 }
-$("view-dlg").addEventListener("close", () => { $("view-body").innerHTML = ""; });
+// Phones do not show a PDF inside a page (Android: nothing, iPhone: first page only),
+// so every page is drawn here with pdf.js, loaded only when a PDF is opened.
+let pdfLib = null, pdfRun = 0;
+function loadPdfLib() {
+  return pdfLib ||= new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "vendor/pdfjs/pdf.min.js";
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.js"; ok(pdfjsLib); };
+    s.onerror = () => { pdfLib = null; s.remove(); no(new Error("pdf.js")); };
+    document.head.appendChild(s);
+  });
+}
+async function showPdf(url, title) {
+  const run = ++pdfRun, box = $("view-body");
+  let doc;
+  try {
+    const lib = await loadPdfLib();
+    if (run !== pdfRun) return;
+    doc = await lib.getDocument({ url, isEvalSupported: false }).promise;
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      if (run !== pdfRun) break;
+      const one = page.getViewport({ scale: 1 });
+      const width = Math.max(1600, Math.min(2400, box.clientWidth * (window.devicePixelRatio || 1)));
+      const vp = page.getViewport({ scale: width / one.width });
+      const c = document.createElement("canvas");
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      c.setAttribute("role", "img");
+      c.setAttribute("aria-label", `${title}, עמוד ${n} מתוך ${doc.numPages}`);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      if (run !== pdfRun) break;
+      if (n === 1) { box.innerHTML = ""; box.classList.add("pdf"); box.scrollTop = 0; }
+      box.appendChild(c);
+    }
+  } catch (e) {
+    if (run === pdfRun) { box.classList.remove("pdf"); box.innerHTML = `<p class="pdf-msg" role="alert">התווים לא נטענו כאן. אפשר ללחוץ על "פתיחה בחלון חדש".</p>`; }
+  } finally { doc?.destroy(); }
+}
+$("view-dlg").addEventListener("close", () => { pdfRun++; $("view-body").innerHTML = ""; });
 
 function openFileEdit(id) {
   const f = state.files.find((x) => x.id === id);
