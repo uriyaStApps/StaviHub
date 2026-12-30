@@ -103,8 +103,9 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - 65 songs added at the end of 2026-12-30 (ids 95-155 and rows 81, 83, 88, 89; files marked `batch:61`): beats and the 1 come from the recording only, no play-along yet.
   - Times Like These: the 1 follows the sheet, including the ten 7/4 bars; the sheet ends at 3:26 and after that (free cymbals) the beats are not proven.
   - The 1 is likely, not proven: You're My Best Friend, I Got You (I Feel Good), Everybody Praise The Lord, I Won't Back Down (1 or 3), Rockin' Robin.
-  - Bars of unusual length were detected in the audio, not checked against the sheet: Message In A Bottle, True, Carry On Wayward Son, Be Yourself, Livin' on a Prayer.
+  - Bars of unusual length now follow the sheet (every PDF scanned for time signatures, 2026-12-30): Easy, Giving You All Control, Livin' on a Prayer, Carry On Wayward Son, True, Everybody Praise The Lord, You're My Best Friend. Message In A Bottle and Be Yourself are 4/4 throughout on the sheet, so the short bars found in the audio are gone; their 1 is likely, not proven (the chord changes disagree in part of the song).
   - The Chocolate and Satellite sheets are of live versions; the recording differs from them.
 - PDF sheets are drawn page by page with vendor/pdfjs (phones show no PDF inside an iframe). Check with ~/drum-wip/tests/pdfview.py: every page drawn, none blank.
 - 21 more songs (files marked `batch:21`), beats and the 1 from the recording only. O Come to the Altar, I Surrender, Trust In God are 6/8 (clicks on the eighths). The 1 is likely, not proven: I Surrender, Goodness of God (1 or 3), Seven Nation Army, Jump, Smoke on the Water, Song 2.
 - No song may be left without a tempo, and every metronome control (both volumes, speed, type, the 1) must be visible in every row without opening it (Uriya, 2026-12-30).
+- Before a song with a sheet goes up: compare the time signatures in the PDF with the bar lengths in its beats file. Average agreement with the chords does not catch a 2/4 bar.
