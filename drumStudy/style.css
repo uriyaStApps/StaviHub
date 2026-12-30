@@ -252,7 +252,7 @@ body.has-big .big-backdrop { display: block; position: fixed; inset: 0; backgrou
 
 /* songs as a list: one row per song; ▾ (or playing the video) opens the row */
 .song-list { display: flex; flex-direction: column; gap: 8px; }
-.song-list .song { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto 190px auto; grid-template-areas: "media body mt play tools" "extra extra extra extra extra"; align-items: center; column-gap: 14px; }
+.song-list .song { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto auto; grid-template-areas: "media body play tools" "media mt mt mt" "extra extra extra extra"; align-items: center; column-gap: 14px; }
 .song-media { grid-area: media; align-self: center; }
 .song-media .nothumb, .song-media .nothumb.rec-only { aspect-ratio: 16 / 9; height: auto; font-size: 28px; }
 .song-list .song-body { grid-area: body; padding: 8px 0; gap: 2px; min-width: 0; }
@@ -269,7 +269,8 @@ body.has-big .big-backdrop { display: block; position: fixed; inset: 0; backgrou
 .song-tools [data-more] { font-size: 20px; color: var(--amber-2); }
 .song-extra { grid-area: extra; padding: 0 14px 12px; }
 .song-extra .rec { border: 0; border-radius: 10px; }
-.song-list .song:not(.open) > .mt > :not(.clk-on), .song-list .song:not(.open) > .song-extra { display: none; }
+/* every control stays visible in the row: hiding them behind the arrow read as removed */
+.song-list .song:not(.open) > .mt { padding: 0 0 8px; padding-inline-end: 8px; gap: 6px 14px; }
 .song-list .song:not(.open) .thumb::after { width: 34px; height: 24px; font-size: 12px; border-radius: 7px; }
 .song-list .song.open { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) auto; grid-template-areas: "media body tools" "media play play" "media mt mt" "extra extra extra"; border-color: var(--amber); row-gap: 8px; }
 .song-list .song.open .song-media { align-self: start; }
@@ -277,12 +278,10 @@ body.has-big .big-backdrop { display: block; position: fixed; inset: 0; backgrou
 .song-list .song.open .pa-card { justify-self: start; }
 .song-list .song.open > .mt { padding: 0 0 12px; padding-inline-end: 12px; }
 @media (max-width: 860px) {
-  .song-list .song { grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-areas: "media body tools" "mt play play" "extra extra extra"; column-gap: 10px; }
-  .song-list .song:not(.open) > .mt { padding: 6px 8px 8px 0; }
+  .song-list .song { grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-areas: "media body tools" "play play play" "mt mt mt" "extra extra extra"; column-gap: 10px; }
+  .song-list .song:not(.open) > .mt { padding: 6px 10px 10px; gap: 8px 12px; }
   .song-list .song > .mt .clk-on { font-size: 12px; padding: 8px 6px; }
-  .song-list .song:not(.open) > .mt .clk-on { width: 100%; }
-  .song-list .song:not(.open) > .mt { padding-inline: 8px 0; }
-  .song-list .song:not(.open) .pa-card { margin: 6px 0 8px 8px; padding: 8px 6px; font-size: 13px; min-width: 0; }
+  .song-list .song:not(.open) .pa-card { margin: 6px 10px 0; padding: 8px 6px; font-size: 13px; min-width: 0; }
   .song-list .song:not(.open) .pill { display: none; } .song-list .meta { gap: 4px 7px; } .song-list .song:not(.open) .attach button { padding: 2px 6px; }
   .song-tools { flex-direction: column; align-self: start; padding: 0; }
   .song-list .song h3 { font-size: 16px; }

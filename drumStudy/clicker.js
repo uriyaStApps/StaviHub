@@ -90,7 +90,7 @@ function mtCreate(host, opts) {
       <b class="clk-spv">100%</b>
       <button type="button" class="clk-pm" data-sp="1" aria-label="האץ ב-5%">+</button></span>
     <label class="clk-v">מטרונום <input type="range" min="0" max="100" value="${clkPref.vol}" data-clk="vol"></label>
-    <label class="clk-v mt-yt" hidden>יוטיוב <input type="range" min="0" max="100" value="${clkPref.yt}" data-clk="yt"></label>
+    <label class="clk-v mt-yt"${opts.youtubeId ? "" : " hidden"}>יוטיוב <input type="range" min="0" max="100" value="${clkPref.yt}" data-clk="yt"></label>
     <button type="button" class="mt-one" hidden title="לחץ בדיוק כשאתה שומע את ה-1 של התיבה בשיר, וההדגשות יתיישרו לתיבות">🎯 ה-1 כאן</button>
     <button type="button" class="clk-big" hidden>⛶ הגדל</button>`;
   host.onclick = (e) => e.stopPropagation();
@@ -111,7 +111,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=13`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=14`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;

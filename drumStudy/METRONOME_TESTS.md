@@ -106,3 +106,5 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
   - Bars of unusual length were detected in the audio, not checked against the sheet: Message In A Bottle, True, Carry On Wayward Son, Be Yourself, Livin' on a Prayer.
   - The Chocolate and Satellite sheets are of live versions; the recording differs from them.
 - PDF sheets are drawn page by page with vendor/pdfjs (phones show no PDF inside an iframe). Check with ~/drum-wip/tests/pdfview.py: every page drawn, none blank.
+- 21 more songs (files marked `batch:21`), beats and the 1 from the recording only. O Come to the Altar, I Surrender, Trust In God are 6/8 (clicks on the eighths). The 1 is likely, not proven: I Surrender, Goodness of God (1 or 3), Seven Nation Army, Jump, Smoke on the Water, Song 2.
+- No song may be left without a tempo, and every metronome control (both volumes, speed, type, the 1) must be visible in every row without opening it (Uriya, 2026-12-30).
