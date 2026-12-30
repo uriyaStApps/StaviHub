@@ -1,0 +1,322 @@
+{
+ "song": "Paint It Black",
+ "title": "Paint It Black",
+ "artist": "The Rolling Stones",
+ "tempo": 160,
+ "source": "Paint It Black – תווי תופים (PDF)",
+ "note": "הועתק תיבה-תיבה מה-PDF של thedrumninja.com.",
+ "key": "מקרא: x מעל הקו העליון = היי-הט · x גבוה עם קו = קראש · תו למטה = בס · תו באמצע = סנר · x על הקו העליון = רייד · מעוין = היי-הט · תו ברווח העליון = טום · תו מעל הבס = פלור",
+ "rows": [
+  4,
+  4,
+  2,
+  3,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  2,
+  3
+ ],
+ "plainLabels": true,
+ "centerRests": true,
+ "repeats": [
+  {
+   "from": 7,
+   "to": 19,
+   "times": 3,
+   "text": "X3"
+  },
+  {
+   "from": 42,
+   "to": 42,
+   "times": 2
+  }
+ ],
+ "segno": [
+  28
+ ],
+ "coda": [
+  36,
+  41
+ ],
+ "above": {
+  "38": "N.C."
+ },
+ "below": {
+  "40": "D.S. al Coda",
+  "42": "Repeat to fade"
+ },
+ "graceSlash": true,
+ "play": [
+  [
+   1,
+   6
+  ],
+  [
+   7,
+   19
+  ],
+  [
+   7,
+   19
+  ],
+  [
+   7,
+   19
+  ],
+  [
+   20,
+   40
+  ],
+  [
+   28,
+   35
+  ],
+  [
+   41,
+   41
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ],
+  [
+   42,
+   42
+  ]
+ ],
+ "sections": [
+  {
+   "label": "INTRO",
+   "bars": [
+    "X1",
+    "X1",
+    "TS8 T8 TS8 T8 TS8 T8 TS8 T8",
+    "TS8 T8 TS8 T8 TS8 T8 TS8 T8",
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8"
+   ]
+  },
+  {
+   "label": "VERSE",
+   "bars": [
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "%%",
+    "%%",
+    "%%"
+   ]
+  },
+  {
+   "label": "CHORUS",
+   "bars": [
+    "CK8 J8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 T8 S8m S8 S8",
+    "CK8 J8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "T4 S8 T8 X16 T16 T16 T16 T8 T8"
+   ]
+  },
+  {
+   "label": "BREAK",
+   "bars": [
+    "CK4 R4 R4 R4",
+    "R4 X4 R4 R4",
+    "R4 R4 R4 R4",
+    "R4 R4 X4 X4",
+    "R4 R4 R4 R4",
+    "R4 X4 R4 R4",
+    "R4 R4 R4 S4f",
+    "JK4 T4f JK4 J8 J8"
+   ]
+  },
+  {
+   "label": "CHORUS",
+   "bars": [
+    "CK8 J8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 T8 S8m F8 F8",
+    "CK8 J8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "JK8 JK8 JS8 J8 JK8 J8 JS8 JK8",
+    "S8d S16 S8 T8 X16 T16 T16 T16 T8 T8"
+   ]
+  },
+  {
+   "label": "VERSE",
+   "bars": [
+    "CSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "%%",
+    "%%",
+    "%%"
+   ]
+  },
+  {
+   "label": "OUTRO",
+   "bars": [
+    "CSK8 T8 TS8 T8 TSK8 T8 TS8 T8",
+    "TSK8 T8 TS8 T8 TSK8 T8 TS8 T8"
+   ]
+  }
+ ]
+}

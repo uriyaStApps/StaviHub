@@ -38,6 +38,14 @@ const NOTATION_FILES = {
 };
 // same mapping by storage path (stable even after renaming a file on the site)
 const NOTATION_PATHS = {
+ "drum/17987400000000-clocks.pdf": "notation/clocks.json",
+ "drum/17987400000001-crazy-little-thing.pdf": "notation/crazy-little-thing.json",
+ "drum/17987400000002-chasing-cars.pdf": "notation/chasing-cars.json",
+ "drum/17987400000003-help.pdf": "notation/help.json",
+ "drum/17987400000004-paint-it-black.pdf": "notation/paint-it-black.json",
+ "drum/17987400000005-beautiful-day.pdf": "notation/beautiful-day.json",
+ "drum/17987400000006-dont-speak.pdf": "notation/dont-speak.json",
+ "drum/17987400000007-use-somebody.pdf": "notation/use-somebody.json",
  "drum/1795772432375-kxjjgh.jpg": "notation/page00.json",
  "drum/1795772433397-j4tzzg.jpg": "notation/sledgehammer.json",
  "drum/1795772433959-1acfuj.jpg": "notation/al-kol-hanisim.json",

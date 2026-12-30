@@ -1,9 +1,9 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
-const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json", "notation/sister-golden-hair.json", "notation/could-you-be-loved.json", "notation/born-in-the-usa.json", "notation/paradise.json"]);
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json", "notation/sister-golden-hair.json", "notation/could-you-be-loved.json", "notation/born-in-the-usa.json", "notation/paradise.json", "notation/clocks.json", "notation/crazy-little-thing.json", "notation/chasing-cars.json", "notation/help.json", "notation/beautiful-day.json", "notation/dont-speak.json", "notation/use-somebody.json"]);
 // Display timing: the score is drawn LEAD seconds ahead of the YouTube clock (frame + perception), lines scroll SCROLL_AHEAD early.
 const PA_LEAD = 0.06, PA_SCROLL_AHEAD = 0.6;
-const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים", D: "קראש", E: "רייד", N: "טמבורין" };
+const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים", D: "קראש", E: "רייד", N: "טמבורין", G: "רים", Y: "מחיאת כף", J: "היי-הט", V: "רייד" };
 const pa = { names: false, clock: { yt: -1, perf: 0, shown: 0 }, lastBar: -1, loop: null, pick: null, isReady: false, player: null, raf: 0, data: null, geom: null, nudge: 0, follow: true, lastRow: -1, ready: null };
 
 function loadYouTubeApi() {
@@ -37,7 +37,7 @@ async function startPlayAlong(page, data) {
   panel.innerHTML = `
     <div class="pa-video"><div id="pa-yt"></div></div>
     <div class="pa-side">
-      <div class="pa-now"><span class="pa-sec" id="pa-sec">מוכן</span><span class="pa-barno"><b id="pa-bar">–</b> / ${(data.firstBar || 1) + n - 1}</span></div>
+      <div class="pa-now"><span class="pa-sec" id="pa-sec">מוכן</span><span class="pa-barno"><b id="pa-bar">–</b> / ${pa.geom.total || (data.firstBar || 1) + n - 1}</span></div>
       <div class="pa-btns">
         <button class="pa-b" data-pa="prev" title="תיבה אחורה">⏮</button>
         <button class="pa-b pa-main" data-pa="toggle" title="נגן / עצור">▶</button>
@@ -183,9 +183,9 @@ function paNames(i, cx, s) {
   box.querySelectorAll(".pa-nm").forEach((el) => el.classList.toggle("on", Number(el.dataset.k) === cur));
 }
 const printed = (i) => pa.geom?.order?.[i] ?? i;   // place on the page of the i-th bar that is played
-const barNo = (i) => (pa.data.firstBar || 1) + printed(i);
+const barNo = (i) => pa.geom?.nums?.[i] ?? (pa.data.firstBar || 1) + printed(i);
 function passOf(i) {   // " · 2/3" inside a printed repeat
-  const o = pa.geom?.order; if (!o) return "";
+  const o = pa.geom?.nums || pa.geom?.order; if (!o) return "";
   const all = o.map((q, k) => (q === o[i] ? k : -1)).filter((k) => k >= 0);
   return all.length > 1 ? ` · פעם ${all.indexOf(i) + 1} מתוך ${all.length}` : "";
 }
@@ -204,8 +204,9 @@ function drawLoop(a, z) {
   const s = box.querySelector("svg").getBoundingClientRect().width / pa.geom.width;
   const drawn = new Set();
   for (let k = Math.min(a, z); k <= Math.max(a, z); k++) {
-    if (drawn.has(printed(k))) continue;
-    drawn.add(printed(k));
+    const id = pa.geom.bars[k].x + "_" + pa.geom.bars[k].y;
+    if (drawn.has(id)) continue;
+    drawn.add(id);
     const b = pa.geom.bars[k], el = document.createElement("div");
     el.className = "pa-loop" + (k === Math.min(a, z) ? " first" : "") + (k === Math.max(a, z) ? " last" : "");
     Object.assign(el.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
