@@ -94,3 +94,9 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - Songs added 2026-12-30 (score + recording): Could You Be Loved, Born in the U.S.A., Paradise.
   - Born in the U.S.A. 4:04-4:20 (bars 121-128, free drum solo): only the start and the end are anchored; the beats inside are not proven.
   - Paradise: no drums before 0:34, at about 3:08-3:23 and at the very end; the beats there are only extended from the tempo. The recording has 6 bars before printed bar 1 (0:20.6), and it slows down slightly between about 1:00 and 2:15.
+- Songs added later on 2026-12-30 (score + recording): Clocks, Crazy Little Thing Called Love, Chasing Cars, Help!, Beautiful Day, Don't Speak, Use Somebody.
+  - Crazy Little Thing: the third verse has one bar fewer in the recording than on the sheet; the play order follows the recording.
+  - Chasing Cars: the sheet is of a live version. The album plays the verse before the last chorus once, not twice; small drum details may differ.
+  - Beautiful Day: the verses marked N.C. are empty on the sheet, so there the bars rest on the beat only. Use Somebody: 1:00-1:15 is weaker.
+  - Paint It Black: sheet and recording part after about 1:26, so there is no play-along. The metronome's 1 after that point is not proven.
+- 25 songs (ids 70-94) have only YouTube and a link to the sheet: no PDF, no beats file yet.
