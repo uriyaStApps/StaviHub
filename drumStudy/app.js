@@ -88,26 +88,29 @@ function renderSongs() {
     // recordings sit in the media area like the YouTube video (player loads on click)
     const audioBox = audios.map((f) => `<div class="rec" data-rec="${f.id}"><button class="rec-play" data-recplay="${f.id}" aria-label="ניגון">▶</button><span class="rec-name">🎧 ${esc(f.title.replace(/^.*–\s*/, "") || f.title)}</span></div>`).join("");
     const media = id
-      ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון"></button>${audioBox}`
-      : audios.length ? `<div class="nothumb rec-only">🎧</div>${audioBox}` : `<div class="nothumb">🥁</div>`;
+      ? `<button class="thumb" data-play="${s.id}" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="ניגון: ${esc(s.title)}"></button>`
+      : audios.length ? `<div class="nothumb rec-only">🎧</div>` : `<div class="nothumb">🥁</div>`;
+    const pf = files.find((f) => PLAYALONG_FILES.has(notationForFile(f))), bpm = songBpm(s);
+    // one row per song: small picture, name, sheets, metronome, play-along; ▾ opens the rest
     return `<article class="card song" data-song="${s.id}">
-      ${media}
-      ${id || songBpm(s) ? `<div data-mt="${s.id}"></div>` : ""}
+      <div class="song-media">${media}</div>
       <div class="song-body">
-        <div class="song-head">
-          <div><h3>${esc(s.title)}</h3>${s.artist ? `<div class="artist">${esc(s.artist)}</div>` : ""}</div>
-          <button class="icon-btn" data-edit="${s.id}" title="עריכה">✏️</button>
-        </div>
+        <h3>${esc(s.title)}</h3>${s.artist ? `<div class="artist">${esc(s.artist)}</div>` : ""}
         <div class="meta">
           <span class="pill st-${s.status}">${STATUS[s.status] || s.status}</span>
-          ${s.bpm ? `<span class="bpm">♩ = ${s.bpm}</span>` : ""}
+          ${bpm ? `<span class="bpm">♩ = ${Math.round(bpm)}</span>` : ""}
           ${s.youtube_url && !id ? `<a href="${esc(s.youtube_url)}" target="_blank" rel="noopener" class="link-btn">קישור</a>` : ""}
           ${id ? `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" class="link-btn">יוטיוב ↗</a>` : ""}
+          <span class="attach">${files.map((f) => `<button data-view="${f.id}" title="${esc(f.title)}">${fileIcon(f)} ${files.length > 1 ? esc(f.title) : "תווים"}</button>`).join("")}</span>
         </div>
-        ${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}
-        ${(() => { const pf = files.find((f) => PLAYALONG_FILES.has(notationForFile(f))); return pf ? `<button class="pa-card" data-paplay="${pf.id}">🥁 נגן עם היוטיוב והתווים</button>` : ""; })()}
-        ${files.length ? `<div class="attach">${files.map((f) => `<button data-view="${f.id}">${fileIcon(f)} ${esc(f.title)}</button>`).join("")}</div>` : ""}
       </div>
+      ${id || bpm ? `<div data-mt="${s.id}"></div>` : ""}
+      ${pf ? `<button class="pa-card" data-paplay="${pf.id}">🥁 נגן עם היוטיוב והתווים</button>` : ""}
+      <div class="song-tools">
+        <button class="icon-btn" data-more="${s.id}" aria-expanded="false" aria-label="עוד אפשרויות: ${esc(s.title)}" title="עוד">▾</button>
+        <button class="icon-btn" data-edit="${s.id}" title="עריכה" aria-label="עריכה: ${esc(s.title)}">✏️</button>
+      </div>
+      ${audioBox || s.notes ? `<div class="song-extra">${audioBox}${s.notes ? `<p class="notes">${linkify(s.notes)}</p>` : ""}</div>` : ""}
     </article>`;
   }).join("");
   // one metronome per song
@@ -116,6 +119,11 @@ function renderSongs() {
     const s = songById(Number(h.dataset.mt));
     state.mt[s.id] = mtCreate(h, { youtubeId: ytId(s.youtube_url), bpm: songBpm(s), card: h.closest(".song") });
   });
+}
+
+function songOpen(card, on) {
+  card.classList.toggle("open", on);
+  const b = card.querySelector("[data-more]"); b.setAttribute("aria-expanded", on); b.textContent = on ? "▴" : "▾";
 }
 
 function renderFiles() {
@@ -457,11 +465,13 @@ document.addEventListener("click", async (e) => {
     rp.closest(".rec").innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}"></audio>`;
     return;
   }
+  const more = t.closest("[data-more]");
+  if (more) return songOpen(more.closest(".song"), !more.closest(".song").classList.contains("open"));
   const play = t.closest("[data-play]");
   if (play && !play.classList.contains("playing")) {
     const s = songById(Number(play.dataset.play));
     const id = ytId(s.youtube_url), start = ytStart(s.youtube_url);
-    play.classList.add("playing");
+    play.classList.add("playing"); songOpen(play.closest(".song"), true);
     ytWant(`yt-card-${s.id}`);                  // one video at a time: this one; the others stop right away (also during their ads)
     play.innerHTML = `<div id="yt-card-${s.id}"></div>`;
     const ok = await Promise.race([loadYouTubeApi().then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]);
