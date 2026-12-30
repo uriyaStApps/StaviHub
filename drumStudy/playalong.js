@@ -1,6 +1,6 @@
 // Play-along: YouTube video + printed score, current bar lit and a cursor moving through it, page follows the song.
 // Needs data.sync = { youtube: "<id>", barTimes: [seconds of each bar start in that video] } and renderNotation's el._geom.
-const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json", "notation/sister-golden-hair.json"]);
+const PLAYALONG_FILES = new Set(["notation/geshem-hazak.json", "notation/virtual-insanity.json", "notation/its-my-life.json", "notation/sister-golden-hair.json", "notation/could-you-be-loved.json", "notation/born-in-the-usa.json", "notation/paradise.json"]);
 // Display timing: the score is drawn LEAD seconds ahead of the YouTube clock (frame + perception), lines scroll SCROLL_AHEAD early.
 const PA_LEAD = 0.06, PA_SCROLL_AHEAD = 0.6;
 const DRUM_NAMES = { K: "בס", S: "סנר", H: "היי-הט", O: "היי-הט פתוח", W: "היי-הט פתוח", P: "רגל", C: "קראש", R: "רייד", B: "פעמון", T: "טום", M: "טום 2", F: "פלור", Q: "רים", D: "קראש", E: "רייד", N: "טמבורין" };
@@ -31,7 +31,7 @@ async function startPlayAlong(page, data) {
   pa.data = data; pa.geom = page._geom; pa.lastRow = -1;
   try { pa.nudge = parseFloat(localStorage.getItem(paKey(data)) || "0") || 0; } catch (e) { pa.nudge = 0; }
   const body = page.parentElement;
-  const n = data.sync.barTimes.length;
+  const n = pa.geom.order ? Math.max(...pa.geom.order) + 1 : data.sync.barTimes.length;
   const panel = document.createElement("div");
   panel.id = "pa"; panel.className = "pa";
   panel.innerHTML = `
@@ -65,8 +65,11 @@ async function startPlayAlong(page, data) {
   box.onclick = (e) => {
     const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), s = r.width / pa.geom.width;
     const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
-    const i = pa.geom.bars.findIndex((b) => x >= b.x && x <= b.x + b.w && y >= b.top - 45 && y <= b.bottom + 40);
-    if (i < 0 || !pa.isReady) return;
+    const found = []; pa.geom.bars.forEach((b, k) => { if (x >= b.x && x <= b.x + b.w && y >= b.top - 45 && y <= b.bottom + 40) found.push(k); });
+    if (!found.length || !pa.isReady) return;
+    // a bar inside printed repeats is played more than once: take the pass closest to where the song is (a loop ends after it starts)
+    const now = barAt(pa.player.getCurrentTime() + pa.nudge).i, from = pa.pick?.a;
+    const i = from !== undefined ? found.find((k) => k >= from) ?? found[0] : found.reduce((p, q) => (Math.abs(q - now) < Math.abs(p - now) ? q : p));
     if (pa.pick === "start") { pa.pick = { a: i }; drawLoop(i, i); paHint(`עכשיו לחצו על תיבת הסוף (התחלה: ${barNo(i)})`); return; }
     if (pa.pick?.a !== undefined) { setLoop(pa.pick.a, i); return; }
     pa.player.seekTo(Math.max(0, data.sync.barTimes[i] - pa.nudge - 0.05), true); pa.player.playVideo();
@@ -144,8 +147,8 @@ function paFrame() {
   Object.assign(hl.style, { left: b.x * s + "px", top: hlTop + "px", width: b.w * s + "px", height: hlBottom - hlTop + "px" });
   const cx = b.start + frac * (b.end - b.start);
   Object.assign(cur.style, { left: cx * s + "px", top: (b.top - 34) * s + "px", height: (b.bottom - b.top + 70) * s + "px" });
-  $("pa-bar").textContent = (pa.data.firstBar || 1) + i;
-  $("pa-sec").textContent = sectionOf(i);
+  $("pa-bar").textContent = barNo(i);
+  $("pa-sec").textContent = sectionOf(i) + passOf(i);
   paNames(i, cx, s);
   // scroll to the line that is about to play, a little before it starts
   const ahead = pa.geom.bars[barAt(t + PA_SCROLL_AHEAD).i] || b;
@@ -153,7 +156,7 @@ function paFrame() {
   if (pa.follow && row !== pa.lastRow && pa.player.getPlayerState() === 1) {
     pa.lastRow = row;
     const body = pa.geom.box.closest(".nt-body"), panel = $("pa");
-    const target = pa.geom.box.offsetTop + (ahead.top - 60) * s - (panel ? panel.offsetHeight : 0) - 46;
+    const target = pa.geom.box.offsetTop + (ahead.top - 78) * s - (panel ? panel.offsetHeight : 0) - 46;
     body.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
   }
 }
@@ -179,19 +182,30 @@ function paNames(i, cx, s) {
   for (let k = 0; k < hs.length; k++) if (hs[k].x - 4 <= cx) cur = k;
   box.querySelectorAll(".pa-nm").forEach((el) => el.classList.toggle("on", Number(el.dataset.k) === cur));
 }
-const barNo = (i) => (pa.data.firstBar || 1) + i;
+const printed = (i) => pa.geom?.order?.[i] ?? i;   // place on the page of the i-th bar that is played
+const barNo = (i) => (pa.data.firstBar || 1) + printed(i);
+function passOf(i) {   // " · 2/3" inside a printed repeat
+  const o = pa.geom?.order; if (!o) return "";
+  const all = o.map((q, k) => (q === o[i] ? k : -1)).filter((k) => k >= 0);
+  return all.length > 1 ? ` · פעם ${all.indexOf(i) + 1} מתוך ${all.length}` : "";
+}
+const sectionIndex = (i) => { let k = 0; const p = printed(i); return pa.data.sections.findIndex((sec) => (k += sec.bars?.length || 0) > p); };
 function paHint(txt) { const h = $("pa-hint"); if (h) h.textContent = txt; }
 function sectionRange(i) {
-  let k = 0;
-  for (const sec of pa.data.sections) { const len = sec.bars?.length || 0; if (i < k + len) return [k, k + len - 1]; k += len; }
-  return [i, i];
+  const s = sectionIndex(i), n = pa.data.sync.barTimes.length; let a = i, z = i;
+  while (a > 0 && sectionIndex(a - 1) === s) a--;
+  while (z < n - 1 && sectionIndex(z + 1) === s) z++;
+  return [a, z];
 }
 function drawLoop(a, z) {
   const box = pa.geom.box;
   box.querySelectorAll(".pa-loop").forEach((e) => e.remove());
   if (a == null) return;
   const s = box.querySelector("svg").getBoundingClientRect().width / pa.geom.width;
+  const drawn = new Set();
   for (let k = Math.min(a, z); k <= Math.max(a, z); k++) {
+    if (drawn.has(printed(k))) continue;
+    drawn.add(printed(k));
     const b = pa.geom.bars[k], el = document.createElement("div");
     el.className = "pa-loop" + (k === Math.min(a, z) ? " first" : "") + (k === Math.max(a, z) ? " last" : "");
     Object.assign(el.style, { left: b.x * s + "px", top: (b.top - 30) * s + "px", width: b.w * s + "px", height: (b.bottom - b.top + 62) * s + "px" });
@@ -211,11 +225,7 @@ function clearLoop() {
   const btn = $("pa-loopbtn"); if (btn) { btn.textContent = "🔁 סימון לופ"; btn.classList.remove("on"); }
   paHint("לחיצה על תיבה בתווים קופצת אליה בשיר");
 }
-function sectionOf(i) {
-  let k = 0;
-  for (const sec of pa.data.sections) { const len = sec.bars?.length || 0; if (i < k + len) return sec.label || ""; k += len; }
-  return "";
-}
+const sectionOf = (i) => pa.data.sections[sectionIndex(i)]?.label || "";
 function stopPlayAlong() {
   cancelAnimationFrame(pa.raf); pa.raf = 0;
   try { pa.player?.destroy?.(); } catch (e) {}

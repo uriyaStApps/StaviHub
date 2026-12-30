@@ -1,0 +1,466 @@
+{
+ "song": "Born in The U.S.A.",
+ "title": "Born in The U.S.A.",
+ "artist": "Bruce Springsteen · Drummer: Max Weinberg",
+ "tempo": 121,
+ "source": "Born in the U.S.A. – תווי תופים (PDF)",
+ "note": "הועתק תיבה-תיבה מה-PDF של thedrumninja.com.",
+ "key": "מקרא: x מעל הקו העליון = היי-הט · x על הקו העליון = רייד · x גבוה עם קו = קראש · x למטה = היי-הט ברגל · קווים על הרגל של התו = רול · קו מחבר = ממשיכים את הרול",
+ "rows": [
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4
+ ],
+ "plainLabels": true,
+ "centerRests": true,
+ "doubleBars": [
+  120,
+  128
+ ],
+ "below": {
+  "137": "<Fade out"
+ },
+ "hairpins": [
+  {
+   "a": [
+    119,
+    2.5
+   ],
+   "z": [
+    120,
+    3.9
+   ],
+   "t": "<"
+  },
+  {
+   "a": [
+    121,
+    2
+   ],
+   "z": [
+    122,
+    2
+   ],
+   "t": "<"
+  },
+  {
+   "a": [
+    126,
+    1
+   ],
+   "z": [
+    126,
+    2.8
+   ],
+   "t": "<"
+  },
+  {
+   "a": [
+    126,
+    3
+   ],
+   "z": [
+    126,
+    4
+   ],
+   "t": ">"
+  },
+  {
+   "a": [
+    128,
+    0
+   ],
+   "z": [
+    128,
+    4
+   ],
+   "t": "<"
+  },
+  {
+   "a": [
+    137,
+    0.9
+   ],
+   "z": [
+    140,
+    3.9
+   ],
+   "t": ">"
+  }
+ ],
+ "sync": {
+  "youtube": "EPhWR4d3FJQ",
+  "barTimes": [
+   8.11,
+   10.204,
+   12.275,
+   14.341,
+   16.417,
+   18.498,
+   20.57,
+   22.621,
+   24.682,
+   26.724,
+   28.725,
+   30.701,
+   32.699,
+   34.667,
+   36.707,
+   38.665,
+   40.656,
+   42.652,
+   44.61,
+   46.614,
+   48.644,
+   50.64,
+   52.636,
+   54.64,
+   56.65,
+   58.676,
+   60.668,
+   62.632,
+   64.573,
+   66.545,
+   68.521,
+   70.473,
+   72.411,
+   74.412,
+   76.4,
+   78.365,
+   80.335,
+   82.327,
+   84.304,
+   86.288,
+   88.242,
+   90.21,
+   92.174,
+   94.128,
+   96.072,
+   98.04,
+   99.991,
+   101.916,
+   103.814,
+   105.786,
+   107.749,
+   109.681,
+   111.586,
+   113.516,
+   115.464,
+   117.405,
+   119.353,
+   121.32,
+   123.287,
+   125.232,
+   127.179,
+   129.144,
+   131.091,
+   132.997,
+   134.887,
+   136.835,
+   138.782,
+   140.714,
+   142.66,
+   144.645,
+   146.607,
+   148.548,
+   150.527,
+   152.514,
+   154.496,
+   156.499,
+   158.501,
+   160.506,
+   162.484,
+   164.467,
+   166.433,
+   168.438,
+   170.467,
+   172.471,
+   174.469,
+   176.448,
+   178.416,
+   180.362,
+   182.343,
+   184.322,
+   186.279,
+   188.203,
+   190.13,
+   192.082,
+   194.013,
+   195.902,
+   197.805,
+   199.764,
+   201.697,
+   203.612,
+   205.518,
+   207.454,
+   209.392,
+   211.316,
+   213.21,
+   215.188,
+   217.14,
+   219.058,
+   220.968,
+   222.931,
+   224.811,
+   226.684,
+   228.596,
+   230.528,
+   232.447,
+   234.402,
+   236.292,
+   238.193,
+   240.121,
+   242.05,
+   244.005,
+   246.063,
+   248.137,
+   250.142,
+   252.099,
+   254.037,
+   256.032,
+   257.982,
+   260.016,
+   261.992,
+   263.957,
+   265.874,
+   267.797,
+   269.756,
+   271.667,
+   273.567,
+   275.5,
+   277.462,
+   279.393,
+   281.329
+  ],
+  "note": "הקליפ הרשמי. תיבות 121–128 (סולו חופשי) מעוגנות רק בהתחלה ובסוף."
+ },
+ "sections": [
+  {
+   "label": "Intro",
+   "bars": [
+    "X4 S4 X4 S4",
+    "%",
+    "%",
+    "%",
+    "%",
+    "%",
+    "%",
+    "%"
+   ]
+  },
+  {
+   "label": "Verse",
+   "bars": [
+    "X4 S4 X4 S4",
+    "%",
+    "%",
+    "X4 S4 X8 K8 S8 K8",
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S4",
+    "%",
+    "X4 S4 X4 S8 K8"
+   ]
+  },
+  {
+   "label": "Chorus",
+   "bars": [
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S4",
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S8 K8",
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S8 K8",
+    "K4 S4 X4 S4",
+    "X4 S4 SK8w T16 T16 K16 S16 S8"
+   ]
+  },
+  {
+   "label": "Verse",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 TK8 TK8 S16 S16 K16 S16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 HK8 S16 S16 T8 HK16 S16 S8"
+   ]
+  },
+  {
+   "label": "Chorus",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 HK8 FK8 S16 S16 K16 F16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 H8 HK8 SF8 SF8 SF8"
+   ]
+  },
+  {
+   "label": "Verse",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 HK8 TK8 T16 S16 K16 T16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "TK8 S16 S16 SK8 T8 SK16 S16 S8 TK16 S16 S8"
+   ]
+  },
+  {
+   "label": "Bridge",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 HK8 FK8 F16 S16 K16 F16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 H8 TSK8 TS8 TSK8 TS8"
+   ]
+  },
+  {
+   "label": "Verse",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 H8 HS8 HK8 TK8 T16 T16 K16 T16 T8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 K16 S16",
+    "SK8 T8 K16 S16 S8 TK8 S16 S16 SK16 S16 S16 S16",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "%",
+    "HK8 TS8 K8 TS8 K8 TS8 TSK8 TSK8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 SK16 S16 S16 S16",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "TK8 S16 S16 SK16a S16 S16a S16 SK16 S16a S16a S16 SK16 S16 S16 S16",
+    "K4 HS4 X4 S4",
+    "X4 S4 X4 S4",
+    "%",
+    "%",
+    "%",
+    "%",
+    "%",
+    "%"
+   ]
+  },
+  {
+   "label": "Chorus",
+   "bars": [
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S8 K8",
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S8 K8",
+    "K4 S4 X4 S4",
+    "X4 S4 X4 S8 K8",
+    "K4 S8 K8 K4 S4",
+    "X8 TSK8 | TSK8 TSK8 | TSK8 TSK8 TSK8 TSK8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 TK8 T16 S16 K16 T16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "TK8 T16 S16 K16 S16 S16 S16 SK16 S16 T16 T16 TK16 T16 F16 F16",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 T8 HK8 S8",
+    "HK8 H8 HS8 HK8 HK8 S8 TK8d S16",
+    "SK8a TP8 K8 TP8 SK8d S16 SK16 S16 S16 S16"
+   ]
+  },
+  {
+   "label": "Bridge",
+   "bars": [
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 TK8 T16 S16 K16 T16 S8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "SK8 T8 K16 S16 S8 TK8d S16 SK16 S16 T16 S16",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 TS8 TSK8 TS8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "TK8d S16 SK8a T8 SK16 S16 S16 S16 TK16 T16 T16 T16",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 C8a",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "TK8 H8 HS8 TK8 T16 S16 TK8 T16 S16 T8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 T8 SK16 S16 S8a",
+    "TK8d T16 TK8 S8 K16 S16 S8 TK8d S16",
+    "SK8 SKP8 SK8 SKP8 SK8 SKP16 S16 K16 S16 SKP16 S16",
+    "CK8 H8 HS8 HK8 HK8 H8 CS8a H8",
+    "HK8 H8 HS8 HK8 HK8 M8 HK8 TS8",
+    "CK8 H8 HS8 HK8 HK8 H8 HS8 H8",
+    "HK8 H8 HS8 HK8 HK8 T16 S16 K16 T16 T8",
+    "K4 CS8a H8 HK8 H8 HS8 HK8",
+    "HK8 H8 HS8 HK8 HK8 H8 HS8 HK8",
+    "HK8 H8 CS8a HK8 K8 TSKP8 TSKP8 TSKP8",
+    "TSKP8 TSKP8 TSKP8 TSKP8 TSKP8 TSKP8 TSKP8 TSKP8"
+   ]
+  },
+  {
+   "label": "Outro",
+   "bars": [
+    "DK2a D2rrrj",
+    "D2rrrj C8a S8rrj S4rrrj",
+    "S4rrr S4rrra S8rrra T8rr F4rrrj",
+    "F4rrr K8 FT8 K8 FT8 K8t T8t T8t",
+    "T8t T8t T8t T8t T8t T8t T8t T8t X8t X8 S8rr",
+    "S16a S16r S16a S16r S2drrra",
+    "S4rrraj S4rrraj S8rraj S8rraj S4rrraj",
+    "S1rrru",
+    "CK4 RS8 R8 RK8 RK8 RS8 R8",
+    "RK8 R8 RS8 R16 S16 SK8 S16 S16 K16 S16 S16 S16",
+    "CK8 R8 RS8 RK8 RK8 R8 RS8 RK8",
+    "SFK8 SFK8 SFK8 FK16 S16 K16 F16 SK8 FK16 S16 FK16 S16",
+    "CK8 R8 RS8 RK8 RK8 R8 RS8 R8",
+    "RK8 R8 RS8 RK8 | RK8 S8 | RP16 S16 S8",
+    "RK8 RK8 CSK4 CSK8 K8 CSK4",
+    "CSK8 CSK8h C8 CSK8h C8 CSK8 CSK8 CSK8",
+    "CK4 CS4 CK8 K8 CS4",
+    "%",
+    "%",
+    "CK8 CS8h C16 S16 CK8 CS8d S16 S8 CK8"
+   ]
+  }
+ ]
+}

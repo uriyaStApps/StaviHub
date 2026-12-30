@@ -91,3 +91,6 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - "🎯 ה-1 כאן" without a playing video must say that it is not saved.
 - Therefore I Am: where exactly the 1 moves is not proven between 2:21 and 2:51.
 - No clear pulse or 1 to measure: I Will Survive 2:28-3:16 and from 3:32, אני חופשי from 6:20. בביתך: 1 or 3 not proven after 1:10. Sledgehammer: the 1 is likely, not proven.
+- Songs added 2026-12-30 (score + recording): Could You Be Loved, Born in the U.S.A., Paradise.
+  - Born in the U.S.A. 4:04-4:20 (bars 121-128, free drum solo): only the start and the end are anchored; the beats inside are not proven.
+  - Paradise: no drums before 0:34, at about 3:08-3:23 and at the very end; the beats there are only extended from the tempo. The recording has 6 bars before printed bar 1 (0:20.6), and it slows down slightly between about 1:00 and 2:15.

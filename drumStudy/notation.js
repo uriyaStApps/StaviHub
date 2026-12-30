@@ -66,7 +66,10 @@ const NOTATION_PATHS = {
  "drum/1795785816775-6m7v1g.jpg": "notation/virtual-insanity.json",
  "drum/1796831635861-its-my-life.pdf": "notation/its-my-life.json",
  "drum/1798567200000-sister-golden-hair.pdf": "notation/sister-golden-hair.json",
- "drum/1798567200001-butterfly-singles.pdf": "notation/butterfly-singles.json"
+ "drum/1798567200001-butterfly-singles.pdf": "notation/butterfly-singles.json",
+ "drum/1798653600000-could-you-be-loved.pdf": "notation/could-you-be-loved.json",
+ "drum/1798653600001-born-in-the-usa.pdf": "notation/born-in-the-usa.json",
+ "drum/1798653600002-paradise.pdf": "notation/paradise.json"
 };
 function notationForFile(f) {
   if (typeof f === "string") return NOTATION_FILES[f.trim()] || null;
