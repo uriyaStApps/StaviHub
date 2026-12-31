@@ -111,7 +111,7 @@ function mtCreate(host, opts) {
   return m;
 }
 async function mtLoad(m) {
-  try { const r = await fetch(`beats/${m.youtubeId}.json?v=15`); if (r.ok) m.data = await r.json(); } catch (e) {}
+  try { const r = await fetch(`beats/${m.youtubeId}.json?v=16`); if (r.ok) m.data = await r.json(); } catch (e) {}
   if (!m.data && !m.bpm) { m.btn.disabled = true; m.btn.textContent = "🥁 אין קצב לשיר הזה"; m.btn.title = "אפשר לכתוב BPM בעריכת השיר (✏️)"; }
   if (m.data) {
     if (!m.bpm) m.bpm = m.data.bpm;
@@ -119,11 +119,11 @@ async function mtLoad(m) {
       m.down = new Set(m.data.downbeats.map((x) => x.toFixed(3)));
       // place of every song beat in its bar (0 = the bar's 1), so accents fall on the song's own 1 / 3 / 4
       const bt = m.data.beats, first = bt.findIndex((b) => m.down.has(b.toFixed(3)));
-      if (first >= 0) { let k = 0; m.auto = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : (k + 1) % 4))); }
+      if (first >= 0) { let k = 0; m.auto = bt.map((b, i) => (i < first ? (((i - first) % 4) + 4) % 4 : (k = m.down.has(b.toFixed(3)) ? 0 : k + 1))); }
     }
     if (m.data.beats.length) {      // his own mark of the 1 (kept per song as a shift) wins over the 1 found in the audio
       if (!m.auto) m.auto = m.data.beats.map((b, i) => i % 4);
-      mtSetShift(m, Number(localStorage.getItem("drum_one7_" + m.youtubeId)) || 0);
+      mtSetShift(m, Number(localStorage.getItem(`drum_one${m.data.one || 7}_` + m.youtubeId)) || 0);
       m.host.querySelector(".mt-one").hidden = m.data.source === "score";
     }
     mtPaint(m);
@@ -171,14 +171,14 @@ function mtReplanFree(m) {
   m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
 }
 function mtPlay(m, when, accent) { m.queue.push({ when, n: m.n, src: clkClick(when, accent) }); }
-function mtSetShift(m, s) { m.bar = m.auto.map((a) => (((a - s) % 4) + 4) % 4); }   // s = how many beats after the found 1 his own 1 is
+function mtSetShift(m, s) { m.bar = s ? m.auto.map((a) => (((a - s) % 4) + 4) % 4) : m.auto.map((a) => (a > 3 && a % 4 === 0 ? 2 : a % 4)); }   // s = how many beats after the found 1 his own 1 is
 // "the 1 is here": the song beat (or click) nearest to the tap becomes the bar's 1, so 1/4, 2/4 and 4/4 accent the song's own beats
 function mtMarkOne(m) {
   const now = performance.now(), b = m.host.querySelector(".mt-one");
   if (m.on && m.mode === "sync" && m.data && m.off != null) {
     const pos = (m.rate || 1) * now / 1000 + m.off, bt = m.data.beats;
     let j = 0; for (let i = 1; i < bt.length; i++) if (Math.abs(bt[i] - pos) < Math.abs(bt[j] - pos)) j = i;
-    const s = m.auto[j]; localStorage.setItem("drum_one7_" + m.youtubeId, s); mtSetShift(m, s);
+    const s = m.auto[j] % 4; localStorage.setItem(`drum_one${m.data.one || 7}_` + m.youtubeId, s); mtSetShift(m, s);
     const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004);                       // re-plan the next clicks with the new bars
     if (m.queue.length < n0) { const last = mtLast(m), t = last ? (last.when - CLK.ac.currentTime) : 0; m.next = bt.findIndex((x) => x > pos + t + 0.01); if (m.next < 0) m.next = bt.length; }
   } else if (m.on && CLK.ac) {                                                                   // metronome alone: the click nearest to the tap is the 1

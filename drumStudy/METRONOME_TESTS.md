@@ -109,3 +109,10 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 - 21 more songs (files marked `batch:21`), beats and the 1 from the recording only. O Come to the Altar, I Surrender, Trust In God are 6/8 (clicks on the eighths). The 1 is likely, not proven: I Surrender, Goodness of God (1 or 3), Seven Nation Army, Jump, Smoke on the Water, Song 2.
 - No song may be left without a tempo, and every metronome control (both volumes, speed, type, the 1) must be visible in every row without opening it (Uriya, 2026-12-30).
 - Before a song with a sheet goes up: compare the time signatures in the PDF with the bar lengths in its beats file. Average agreement with the chords does not catch a 2/4 bar.
+
+## 11. Independent gate (added 2026-12-31, replaces "average" checks)
+Uriya heard that many songs were not in time, and he was right: beats files built by one tracker had been checked against themselves. All grids were rebuilt or re-checked with the Beat This model (final0) and judged by a second model that did not build them (final1), in every 10 seconds of all 129 songs. Procedure: skill `drum-song-gate`, script ~/drum-wip/gate.py.
+- Songs whose 1 moved carry `one: 8`, so an old personal mark of the 1 (made against the wrong grid) is not applied.
+- Bars of 5, 6 and 7 beats have one accent only, on the 1.
+- Not proven, by song: בביתך 0:10-0:20 and from 5:50; I Will Survive 2:30-3:10; על כל הניסים 0:00-0:45; Oh You Bring 0:00-1:00 and from 5:50 (no steady pulse); Best of You 2:20-2:30; Jump 2:10-2:30; Stay 0:00-0:10; I Feel Good 2:20-2:30; the last seconds of Use Somebody, Touch of Heaven, Trust In God.
+- This section wins over older remarks above about Message In A Bottle, Be Yourself, Seven Nation Army, Smoke on the Water, Goodness of God and I Feel Good.
