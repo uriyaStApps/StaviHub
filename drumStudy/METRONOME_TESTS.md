@@ -114,5 +114,6 @@ Until 2026-12-27 only 2 songs knew where the bar's 1 is; in all others the 1/4 a
 Uriya heard that many songs were not in time, and he was right: beats files built by one tracker had been checked against themselves. All grids were rebuilt or re-checked with the Beat This model (final0) and judged by a second model that did not build them (final1), in every 10 seconds of all 129 songs. Procedure: skill `drum-song-gate`, script ~/drum-wip/gate.py.
 - Songs whose 1 moved carry `one: 8`, so an old personal mark of the 1 (made against the wrong grid) is not applied.
 - Bars of 5, 6 and 7 beats have one accent only, on the 1.
-- Not proven, by song: בביתך 0:10-0:20 and from 5:50; I Will Survive 2:30-3:10; על כל הניסים 0:00-0:45; (Oh You Bring was taken down on 2026-12-31: almost a third of it has no steady pulse); Best of You 2:20-2:30; Jump 2:10-2:30; Stay 0:00-0:10; I Feel Good 2:20-2:30; the last seconds of Use Somebody, Touch of Heaven, Trust In God.
+- Not proven, by song: בביתך 0:10-0:20 and from 5:50; I Will Survive 2:30-3:10; על כל הניסים 0:00-0:45 (in these three the tempo itself changes); the last seconds of Use Somebody. Oh You Bring was taken down.
+- One steady tempo goes through a break (Uriya: a song does not change tempo): when the tempo before and after is the same, the clicks carry straight on; no half-beat or one-beat jumps.
 - This section wins over older remarks above about Message In A Bottle, Be Yourself, Seven Nation Army, Smoke on the Water, Goodness of God and I Feel Good.
