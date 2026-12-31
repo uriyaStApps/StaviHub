@@ -117,3 +117,4 @@ Uriya heard that many songs were not in time, and he was right: beats files buil
 - Not proven, by song: בביתך 0:10-0:20 and from 5:50; I Will Survive 2:30-3:10; על כל הניסים 0:00-0:45 (in these three the tempo itself changes); the last seconds of Use Somebody. Oh You Bring was taken down.
 - One steady tempo goes through a break (Uriya: a song does not change tempo): when the tempo before and after is the same, the clicks carry straight on; no half-beat or one-beat jumps.
 - This section wins over older remarks above about Message In A Bottle, Be Yourself, Seven Nation Army, Smoke on the Water, Goodness of God and I Feel Good.
+- Third listener (model final2, `gate2.py`) and a fine search in 4 s windows (`drift.py`) run on every song: windows of 10 s hide a drift of 0.1 s. A stiff grid can cause such a drift, so run `drift.py` after `applyst.py`. The model-free check `drums.py` accepted known bad files and is not evidence.
