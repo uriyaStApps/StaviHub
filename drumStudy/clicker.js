@@ -170,7 +170,7 @@ function mtReplanFree(m) {
   const last = mtLast(m);
   m.nextFree = last ? Math.max(last.when + mtPeriod(m), ac.currentTime + 0.03) : ac.currentTime + 0.05;
 }
-function mtPlay(m, when, accent) { m.queue.push({ when, n: m.n, src: clkClick(when, accent) }); }
+function mtPlay(m, when, accent) { m.queue.push({ when, n: m.n, src: clkClick(when, accent, null, m.loud) }); }
 function mtSetShift(m, s) { m.bar = s ? m.auto.map((a) => (((a - s) % 4) + 4) % 4) : m.auto.map((a) => (a > 3 && a % 4 === 0 ? 2 : a % 4)); }   // s = how many beats after the found 1 his own 1 is
 // "the 1 is here": the song beat (or click) nearest to the tap becomes the bar's 1, so 1/4, 2/4 and 4/4 accent the song's own beats
 function mtMarkOne(m) {
@@ -265,6 +265,7 @@ function clkTick() {
       if (state !== 1 || rate !== m.rate) { m.offs = null; m.rate = rate; }
       if (state === 1) { const off = clkSongClock(m, yt, rate, now); pos = rate * now / 1000 + off; playing = now - m.since > 600 && m.offs && m.offs.length >= 4; if (m.off != null && Math.abs(off - m.off) > 0.08) { m.next = 0; if (m.mode === "sync" && CLK.ac) { const n0 = m.queue.length; mtCancel(m, CLK.ac.currentTime + 0.004); m.n -= n0 - m.queue.length; } } m.off = off; }   // song clock corrected: re-plan the clicks not yet heard
     }
+    m.loud = ytPlaying;   // over a playing song the click is louder, so it is heard above the music
     if (!m.on || !CLK.ac) continue;
     const ac = CLK.ac, cal = (clkPref.cal || 0) / 1000 - CLK_ATTACK;
     // a freshly started audio engine reports a wrong output time for its first moments: wait until it is really running
@@ -289,8 +290,9 @@ function clkTick() {
       }
     }
     if (m.mode === "sync") {
-      const period = mtPeriod(m);
-      while (m.next < beats.length && beats[m.next] <= pos + 0.35 * rate) {   // plan 0.35 s ahead: a busy computer does not drop a beat
+      // slow output (Bluetooth): a click must leave earlier by the output delay, so plan further ahead - or every click would be too late and skipped
+      const period = mtPeriod(m), late = Math.min(2, Math.max(0, ac.currentTime - whenNow));
+      while (m.next < beats.length && beats[m.next] <= pos + (0.35 + late) * rate) {   // plan 0.35 s ahead: a busy computer does not drop a beat
         const b = beats[m.next++], when = whenNow + (b - pos) / rate;
         if (when < ac.currentTime) continue;
         const last = mtLast(m);
@@ -336,14 +338,18 @@ function clkNoise(ac) {
 function clkEnv(ac, when, peak, decay) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), when + 0.002);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.002 + decay);
+  if (clkHold) g.gain.setValueAtTime(Math.max(0.0002, peak), when + 0.002 + clkHold);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.002 + clkHold + decay);
   g.connect(CLK.out || ac.destination); return g;
 }
+let clkHold = 0;   // over a playing song the click stays at full level a little longer (its start, and so its timing, is the same)
 let clkSrc = [];   // sources started by the current clkClick call
-function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len); clkSrc.push(o); return o; }
-function clkNoiseHit(ac, when, f, len) { const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + len); clkSrc.push(n); }
-function clkClick(when, accent, sound) {
-  const ac = CLK.ac, soft = accent === "soft", v = clkPref.vol / 100 * (soft ? 0.45 : 1), s = sound || clkPref.sound; clkSrc = []; accent = accent === true;
+function clkTone(ac, when, type, freq, g, len) { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(when); o.stop(when + len + clkHold); clkSrc.push(o); return o; }
+function clkNoiseHit(ac, when, f, len) { const n = ac.createBufferSource(); n.buffer = clkNoise(ac); n.connect(f); n.start(when); n.stop(when + len + clkHold); clkSrc.push(n); }
+// measured against the 127 recordings: without this the click was quieter than the song in nearly all of them
+const CLK_LOUD = 2.6;
+function clkClick(when, accent, sound, loud) {
+  const ac = CLK.ac, soft = accent === "soft", v = clkPref.vol / 100 * (soft ? 0.45 : 1) * (loud ? CLK_LOUD : 1), s = sound || clkPref.sound; clkSrc = []; accent = accent === true; clkHold = loud ? 0.035 : 0;
   if (s === "beep") { const g = clkEnv(ac, when, v * (accent ? 0.68 : 0.5), 0.09); clkTone(ac, when, "sine", accent ? 1320 : 880, g, 0.1); }
   else if (s === "wood") {
     const g = clkEnv(ac, when, v * (accent ? 1.08 : 0.8), 0.05);
@@ -361,6 +367,7 @@ function clkClick(when, accent, sound) {
     f.type = "bandpass"; f.frequency.value = 800; f.Q.value = 1.2; f.connect(g);
     clkTone(ac, when, "square", accent ? 587 : 540, f, 0.32); clkTone(ac, when, "square", accent ? 870 : 800, f, 0.32);
   } else { const g = clkEnv(ac, when, v * (accent ? 0.68 : 0.5), 0.043); clkTone(ac, when, "square", accent ? 1600 : 1050, g, 0.06); }
+  if (loud) { const g = clkEnv(ac, when, v * (accent ? 0.42 : 0.3), 0.05); clkTone(ac, when, "square", accent ? 2500 : 1900, g, 0.06); }   // a bright edge where music leaves room
   return clkSrc;
 }
 
